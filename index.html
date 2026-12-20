@@ -144,7 +144,7 @@ try {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 0.98;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x16213e);
@@ -165,10 +165,10 @@ try {
   // =========================================================
   // 2. 조명 (뽀얀 눈밭 + 차가운 달빛 + 따뜻한 실내 불빛)
   // =========================================================
-  const hemiLight = new THREE.HemisphereLight(0x9bb8f0, 0x262f4d, 0.72);
+  const hemiLight = new THREE.HemisphereLight(0x7b96cc, 0x1b2238, 0.38);
   scene.add(hemiLight);
 
-  const moonLight = new THREE.DirectionalLight(0xbcd3ff, 0.85);
+  const moonLight = new THREE.DirectionalLight(0xbcd3ff, 0.62);
   moonLight.position.set(-18, 30, 16);
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.width = 2048;
@@ -209,19 +209,24 @@ try {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const g = c.getContext('2d');
-    g.fillStyle = '#cbd8eb';
+    // 차분한 밤돌 / 슬레이트 톤 (눈·소품·오두막이 쨍하게 돋보이도록 바닥을 어둡게 누름)
+    g.fillStyle = '#3e4c5e';
     g.fillRect(0, 0, 256, 256);
-    const cols = ['#7d8ba1', '#8a98ae', '#707e94', '#94a3b8'];
+    const cols = ['#475569', '#526075', '#3e4c5e', '#4c5a6e'];
     for (let row = 0; row < 8; row++) {
       const offset = (row % 2) * 16;
       for (let col = -1; col < 9; col++) {
         const x = col * 32 + offset + 3;
         const y = row * 32 + 3;
+        g.fillStyle = 'rgba(15, 23, 42, 0.38)';
+        g.beginPath();
+        g.roundRect(x + 1, y + 2, 26, 26, 7);
+        g.fill();
         g.fillStyle = cols[Math.floor(Math.random() * cols.length)];
         g.beginPath();
         g.roundRect(x, y, 26, 26, 7);
         g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.18)';
+        g.fillStyle = 'rgba(226, 232, 240, 0.10)';
         g.beginPath();
         g.roundRect(x + 2, y + 2, 22, 7, 4);
         g.fill();
@@ -371,8 +376,8 @@ try {
                 mats.forEach((m) => {
                   if (!m) return;
                   if (m.map) {
-                    // 렌더러가 LinearEncoding 출력이라 기존 코드 색감과 맞추기 위해 sRGB 변환을 끔
-                    m.map.encoding = THREE.LinearEncoding;
+                    // Kenney 컬러맵 본연의 쨍한 색감이 물 빠지지 않도록 sRGB 인코딩 명시
+                    m.map.encoding = THREE.sRGBEncoding;
                     m.map.anisotropy = 4;
                   }
                   if (m.roughness !== undefined) m.roughness = Math.max(0.8, m.roughness);
@@ -437,7 +442,7 @@ try {
     circleColliders.push({ x: x, z: z, r: r });
   }
   function hitsAny(x, z, r) {
-    if (Math.hypot(x, z) > 27) return true;
+    if (Math.hypot(x, z) > 24) return true;
     for (let i = 0; i < circleColliders.length; i++) {
       const c = circleColliders[i];
       if (Math.hypot(x - c.x, z - c.z) < r + c.r) return true;
@@ -457,19 +462,19 @@ try {
   scene.add(ground);
 
   const plazaFloor = new THREE.Mesh(
-    new THREE.CylinderGeometry(17.5, 17.9, 0.06, 64),
-    mat(0xffffff, { map: createCobbleTexture(8, 8), roughness: 0.88 })
+    new THREE.CylinderGeometry(13.5, 13.9, 0.06, 64),
+    mat(0xffffff, { map: createCobbleTexture(7.5, 7.5), roughness: 0.88 })
   );
   plazaFloor.position.y = 0.03; // top = 0.06
   plazaFloor.receiveShadow = true;
   scene.add(plazaFloor);
 
-  // 남쪽 산책로는 광장 반지름(17.5) 바깥쪽(z: 17.5 ~ 27.5)에만 딱 이어지게 배치 + 높이 분리!
+  // 남쪽 산책로는 광장 반지름(13.5) 바깥쪽(z: 13.5 ~ 23.0)에만 겹치지 않게 딱 이어지게 배치 + 높이 분리!
   const southPath = new THREE.Mesh(
-    new THREE.BoxGeometry(3.8, 0.04, 10.0),
-    mat(0xffffff, { map: createCobbleTexture(1.5, 3.8), roughness: 0.88 })
+    new THREE.BoxGeometry(3.8, 0.04, 9.5),
+    mat(0xffffff, { map: createCobbleTexture(1.5, 3.6), roughness: 0.88 })
   );
-  southPath.position.set(0, 0.02, 22.4); // top = 0.04 (plazaFloor와 겹치지 않음!)
+  southPath.position.set(0, 0.02, 18.25); // top = 0.04 (plazaFloor와 겹치지 않음!)
   southPath.receiveShadow = true;
   scene.add(southPath);
 
@@ -523,17 +528,18 @@ try {
     g.position.set(x, 0, z);
     scene.add(g);
 
-    const pl = new THREE.PointLight(0xffbe55, 1.45, 12, 1.5);
+    const pl = new THREE.PointLight(0xffa73b, 1.75, 12, 1.5);
     pl.position.set(0, 3.05, 0);
 
     // Z-파이팅 방지를 위해 y=0.085로 충분히 띄움
     const pool = new THREE.Mesh(
       new THREE.CircleGeometry(2.6, 28),
-      new THREE.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0.15, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xffa73b, transparent: true, opacity: 0.2, depthWrite: false })
     );
     pool.rotation.x = -Math.PI / 2;
     pool.position.y = 0.085;
     g.add(pl, pool);
+    addCircleCollider(x, z, 0.32);
 
     // 모델 로드 전에도 불빛과 빛 풀은 그대로 유지됨
     loadModel('./models/lantern.glb', 3.45).then((model) => {
@@ -556,7 +562,7 @@ try {
   // =========================================================
   // 중앙 대형 트리: tree-decorated-snow.glb (높이 9.4m, 별 장식 포함)
   placeModel('./models/tree-decorated-snow.glb', 9.4, 0, 0.22, 0, 0.35);
-  const treeGlow = new THREE.PointLight(0xffd27d, 1.35, 18);
+  const treeGlow = new THREE.PointLight(0xffa73b, 1.5, 18);
   treeGlow.position.set(0, 4.6, 0);
   scene.add(treeGlow);
   addCircleCollider(0, 0, 1.25);
@@ -571,7 +577,7 @@ try {
   }
 
   const fireGroup = new THREE.Group();
-  fireGroup.position.set(6.5, 0, 2.2);
+  fireGroup.position.set(5.6, 0, 2.4);
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2;
     const st = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), stoneBaseMat);
@@ -581,105 +587,35 @@ try {
   }
   const flame = new THREE.Mesh(
     new THREE.ConeGeometry(0.42, 1.0, 12),
-    mat(0xff9924, { emissive: 0xff6600, emissiveIntensity: 2.2 })
+    mat(0xffb24a, { emissive: 0xff8a1f, emissiveIntensity: 2.4 })
   );
   flame.position.y = 0.54;
-  const fireLight = new THREE.PointLight(0xff8c38, 1.55, 11);
+  const fireLight = new THREE.PointLight(0xffa73b, 1.85, 11);
   fireLight.position.set(0, 1.2, 0);
   fireGroup.add(flame, fireLight);
   scene.add(fireGroup);
+  addCircleCollider(5.6, 2.4, 0.95);
 
   // =========================================================
-  // 8. 외곽 오두막 (둥근 모서리 + 앞마당 울타리 + 나무상자)
-  // =========================================================
-  const chimneyPositions = [];
-  function addCozyCottage(x, z, rotY) {
-    const g = new THREE.Group();
-    const base = new THREE.Mesh(createRoundedBoxGeo(6.4, 0.46, 5.2, 0.08), stoneBaseMat);
-    base.position.y = 0.23; base.castShadow = true; base.receiveShadow = true;
-    const body = new THREE.Mesh(createRoundedBoxGeo(6.1, 2.5, 4.9, 0.12), wallMat);
-    body.position.y = 1.65; body.castShadow = true; body.receiveShadow = true;
-
-    const slopeGeo = createRoundedBoxGeo(7.0, 0.36, 3.8, 0.08);
-    const slopeF = new THREE.Mesh(slopeGeo, roofSnowMat);
-    slopeF.position.set(0, 3.7, 1.3); slopeF.rotation.x = Math.PI / 5; slopeF.castShadow = true;
-    const slopeB = new THREE.Mesh(slopeGeo, roofSnowMat);
-    slopeB.position.set(0, 3.7, -1.3); slopeB.rotation.x = -Math.PI / 5; slopeB.castShadow = true;
-    const ridge = new THREE.Mesh(createRoundedBoxGeo(7.1, 0.32, 0.42, 0.08), roofDarkMat);
-    ridge.position.set(0, 4.82, 0);
-
-    const dormerBox = new THREE.Mesh(createRoundedBoxGeo(1.5, 1.25, 1.4, 0.08), wallMat);
-    dormerBox.position.set(1.2, 3.9, 1.35); dormerBox.castShadow = true;
-    const dormerRoof = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.85, 4), roofSnowMat);
-    dormerRoof.rotation.y = Math.PI / 4; dormerRoof.position.set(1.2, 4.85, 1.35);
-    const dormerWin = createWarmWindow(0.68, 0.68);
-    dormerWin.position.set(1.2, 3.88, 2.08);
-
-    const chimney = new THREE.Mesh(createRoundedBoxGeo(0.8, 2.0, 0.8, 0.06), stoneBaseMat);
-    chimney.position.set(-1.9, 4.5, -1.1); chimney.castShadow = true;
-    const chimneyCap = new THREE.Mesh(createRoundedBoxGeo(1.0, 0.22, 1.0, 0.05), roofDarkMat);
-    chimneyCap.position.set(-1.9, 5.55, -1.1);
-
-    const winL = createWarmWindow(1.15, 1.1); winL.position.set(-1.65, 1.6, 2.5);
-    const winR = createWarmWindow(1.15, 1.1); winR.position.set(1.65, 1.6, 2.5);
-    const door = new THREE.Mesh(createRoundedBoxGeo(1.1, 1.85, 0.16, 0.06), mat(0x523420));
-    door.position.set(0, 1.02, 2.48);
-    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.08, 10, 20), mat(0x1e6b3f));
-    wreath.position.set(0, 2.05, 2.62);
-
-    // 앞마당 아기자기한 울타리 (양쪽)
-    [-2.5, -1.7, 1.7, 2.5].forEach((fx) => {
-      const post = new THREE.Mesh(createRoundedBoxGeo(0.16, 0.72, 0.16, 0.04), fenceWoodMat);
-      post.position.set(fx, 0.36, 3.6); post.castShadow = true;
-      g.add(post);
-    });
-    [-2.1, 2.1].forEach((rx) => {
-      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.08), fenceWoodMat);
-      rail1.position.set(rx, 0.5, 3.6);
-      const rail2 = rail1.clone(); rail2.position.y = 0.26;
-      g.add(rail1, rail2);
-    });
-
-    // 나무 상자 소품
-    const crate = new THREE.Mesh(createRoundedBoxGeo(0.68, 0.62, 0.68, 0.06), mat(0x9a6b46));
-    crate.position.set(-2.3, 0.31, 3.05); crate.castShadow = true;
-    g.add(crate);
-
-    addStringLights(g, -3.2, 2.85, 2.75, 3.2, 2.85, 2.75, 9);
-
-    const warmGlow = new THREE.PointLight(0xffbe55, 1.15, 10);
-    warmGlow.position.set(0, 1.8, 3.9);
-
-    g.add(base, body, slopeF, slopeB, ridge, dormerBox, dormerRoof, dormerWin, chimney, chimneyCap, winL, winR, door, wreath, warmGlow);
-    g.position.set(x, 0, z);
-    g.rotation.y = rotY;
-    scene.add(g);
-
-    const chLocal = new THREE.Vector3(-1.9, 5.8, -1.1);
-    chLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
-    chLocal.add(new THREE.Vector3(x, 0, z));
-    chimneyPositions.push(chLocal);
-
-    addCircleCollider(x, z, 3.7);
-  }
-
-  // 외곽 오두막 6채 중 남쪽 앞쪽 1채(-16.5, 16.5)는 아래 Kenney 모듈형 오두막으로 조합해 배치
-  const cottageDefs = [
-    [-20.5, -10.5, 0.95],
-    [-22.5, 3.5, 1.65],
-    [16.5, 16.5, -2.35],
-    [22.5, 3.5, -1.65],
-    [20.5, -10.5, -0.95]
-  ];
-  cottageDefs.forEach((d) => addCozyCottage(d[0], d[1], d[2]));
-
-  // =========================================================
-  // 8-1. Kenney 모듈형 통나무 오두막 (기존 앞쪽 오두막 자리)
+  // 8. Kenney 모듈형 통나무 오두막 6채 (광장 둘레에 오밀조밀)
   //   cabin-wall / cabin-window-a / cabin-doorway / cabin-corner-logs(모서리)
-  //   + cabin-roof-snow-chimney / cabin-roof-snow(양쪽 지붕) 조합
+  //   + cabin-roof-snow-chimney / cabin-roof-snow(양쪽 경사) + cabin-fence
   //   모듈 1칸 = 2.2m → 외벽 폭 5.1m, 처마 포함 5.8m × 3.1m, 용마루 약 5.1m
   // =========================================================
-  function buildModularCabin(x, z, rotY) {
+  const chimneyPositions = [];
+
+  // 창문 안쪽(유리 바로 뒤)에 덧대는 따뜻한 호박빛 발광 면
+  const windowGlowMat = new THREE.MeshBasicMaterial({ color: 0xffc65a });
+  const windowGlowGeo = new THREE.PlaneGeometry(0.86, 0.86);
+  function addWindowGlow(parent, x, y, z, rotY) {
+    const glow = new THREE.Mesh(windowGlowGeo, windowGlowMat);
+    glow.position.set(x, y, z);
+    glow.rotation.y = rotY || 0;
+    parent.add(glow);
+    return glow;
+  }
+
+  function addKenneyCabin(x, z, rotY) {
     const S = 2.2;
     const cabin = new THREE.Group();
     cabin.position.set(x, 0, z);
@@ -711,18 +647,32 @@ try {
     addKitPart(cabin, './models/cabin-roof-snow-chimney.glb', ROOF, S, 0.5 * S, 1.0 * S, 0, 0);
     addKitPart(cabin, './models/cabin-roof-snow.glb', ROOF, S, -0.5 * S, 1.0 * S, 0, Math.PI);
 
-    // 앞마당 울타리 2칸 (문 앞은 비워 둠): 모듈 좌표 (∓1.35, 1.35)
-    [-1.35, 1.35].forEach((fx) => {
+    // 창문 안쪽 따뜻한 발광 면: 앞면 왼쪽 창 + 오른쪽 옆면 창
+    // (cabin-window-a 유리면은 모듈 local z=0.3 → 바로 앞 0.305에 덧댐, 창틀·덧문은 그 앞에 그대로 보임)
+    addWindowGlow(cabin, -0.5 * S, 0.6 * S, 0.305 * S, 0);
+    addWindowGlow(cabin, 0.5 * S + 0.305 * S, 0.6 * S, 0, Math.PI / 2);
+
+    // 문 위 아기자기한 크리스마스 리스
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.08, 10, 22), mat(0x1e6b3f, { roughness: 0.7 }));
+    wreath.position.set(0.5 * S, 0.64 * S, 0.71 * S);
+    const bow = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(0xdc2626));
+    bow.scale.set(1.5, 0.7, 0.5);
+    bow.position.set(0.5 * S, 0.52 * S, 0.72 * S);
+    cabin.add(wreath, bow);
+
+    // 앞마당 울타리 2칸 (가운데 문 앞 통로는 비워 둠)
+    [-1.65, 1.65].forEach((fx) => {
       const holder = new THREE.Group();
-      holder.position.set(fx * S, 0.06, 1.35 * S);
+      holder.position.set(fx, 0.05, 1.35 * S);
       cabin.add(holder);
       // cabin-fence 원본은 x -1.1..0, z 0.85..1.05 에 있어 중심으로 보정
-      addKitPart(holder, './models/cabin-fence.glb', FENCE, S, 0.55 * S, 0, -0.95 * S, 0);
+      const fScale = 1.64;
+      addKitPart(holder, './models/cabin-fence.glb', FENCE, fScale, 0.55 * fScale, 0, -0.95 * fScale, 0);
     });
 
     // 처마 밑 전구 줄 + 따뜻한 문가 조명
-    addStringLights(cabin, -1.15 * S, 2.15, 0.72 * S, 1.15 * S, 2.15, 0.72 * S, 9);
-    const warmGlow = new THREE.PointLight(0xffbe55, 1.2, 11);
+    addStringLights(cabin, -1.15 * S, 2.1, 0.72 * S, 1.15 * S, 2.1, 0.72 * S, 9);
+    const warmGlow = new THREE.PointLight(0xffa73b, 1.35, 11);
     warmGlow.position.set(0.5 * S, 1.8, 1.2 * S);
     cabin.add(warmGlow);
 
@@ -732,9 +682,19 @@ try {
     chLocal.add(new THREE.Vector3(x, 0, z));
     chimneyPositions.push(chLocal);
 
-    addCircleCollider(x, z, 3.7); // 기존 오두막 자리와 동일한 충돌체 유지
+    addCircleCollider(x, z, 3.0);
   }
-  buildModularCabin(-16.5, 16.5, 2.35);
+
+  // 광장 둘레 반지름 15.2~15.4m에 6채를 60° 간격으로 오밀조밀 배치 (모두 중앙을 바라봄)
+  const cabinDefs = [
+    [-13.0, -8.1],
+    [-15.0, 2.6],
+    [-9.5, 12.1],
+    [9.5, 12.1],
+    [15.0, 2.6],
+    [13.0, -8.1]
+  ];
+  cabinDefs.forEach((d) => addKenneyCabin(d[0], d[1], Math.atan2(-d[0], -d[1])));
 
   const smokes = [];
   let smokeTimer = 0;
@@ -754,9 +714,19 @@ try {
   // 9. 동화풍 GAME ZONE 아치형 게이트 (네온 대신 따뜻한 나무 아치)
   // =========================================================
   const gameZone = new THREE.Group();
-  gameZone.position.set(-8.5, 0, -15.5);
-  gameZone.rotation.y = 0.42;
+  const GAME_ZONE_X = -5.4, GAME_ZONE_Z = -12.0, GAME_ZONE_ROT = 0.3;
+  gameZone.position.set(GAME_ZONE_X, 0, GAME_ZONE_Z);
+  gameZone.rotation.y = GAME_ZONE_ROT;
   scene.add(gameZone);
+
+  // 아치 기둥 2개의 충돌체 (회전 반영)
+  [-3.6, 3.6].forEach((px) => {
+    addCircleCollider(
+      GAME_ZONE_X + px * Math.cos(GAME_ZONE_ROT),
+      GAME_ZONE_Z - px * Math.sin(GAME_ZONE_ROT),
+      0.45
+    );
+  });
 
   const archPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 4.4, 12), fenceWoodMat);
   archPostL.position.set(-3.6, 2.2, 0); archPostL.castShadow = true;
@@ -792,73 +762,75 @@ try {
     gameZone.add(frame, glow);
   });
 
-  // 소품 & 눈더미 배치 (Kenney GLB 모델 + 광장 원형 레이아웃 유지)
+  // 소품 & 눈더미 배치 (축소된 광장 반지름 13.5m 둘레에 오밀조밀하게 안쪽으로 당긴 좌표)
   // 1) 광장 링 가로등 6개 (따뜻한 PointLight + 바닥 빛 풀 유지)
-  [[-6.8, 6.2], [6.8, 6.2], [-9.2, -2.5], [9.2, -2.5], [-4.2, 13.5], [4.2, 13.5]].forEach((p) => addLamp(p[0], p[1]));
+  [[-4.9, -4.9], [4.9, -4.9], [-4.9, 8.6], [4.9, 8.6], [-3.2, 12.6], [3.2, 12.6]].forEach((p) => addLamp(p[0], p[1]));
 
   // 2) 눈사람 2종
-  placeModel('./models/snowman-hat.glb', 1.65, -5.2, 0.06, 4.8, 0.35);
-  placeModel('./models/snowman.glb', 1.45, 5.4, 0.06, 4.2, -0.3);
+  placeModel('./models/snowman-hat.glb', 1.65, -3.4, 0.06, 2.6, 0.35);
+  addCircleCollider(-3.4, 2.6, 0.55);
+  placeModel('./models/snowman.glb', 1.45, 5.0, 0.06, 5.6, -0.3);
+  addCircleCollider(5.0, 5.6, 0.55);
 
-  // 3) 눈더미 (기존 코드 도형 유지)
-  addSnowMound(-11, 14, 2.2, 0.65, 1.8);
-  addSnowMound(12, 13, 2.4, 0.7, 2.0);
-  addSnowMound(-15, -7, 2.0, 0.6, 2.2);
+  // 3) 눈더미 (외곽 가장자리)
+  addSnowMound(-14.3, 11.2, 1.9, 0.58, 1.7);
+  addSnowMound(14.3, 10.8, 2.1, 0.62, 1.8);
+  addSnowMound(-16.4, -5.9, 1.8, 0.55, 2.0);
 
-  // 4) 주변 눈 덮인 나무들 (tree-snow-a / tree-snow-b)
+  // 4) 주변 눈 덮인 나무들 (tree-snow-a / tree-snow-b) — 반지름 12~18m 둘레
   const snowTreeDefs = [
-    [-15, -2, 4.6, './models/tree-snow-a.glb', 0.4],
-    [15, -2, 4.3, './models/tree-snow-b.glb', 1.1],
-    [-13, 11, 4.1, './models/tree-snow-a.glb', 2.0],
-    [13, 11, 4.5, './models/tree-snow-b.glb', 0.8],
-    [7.4, -15.6, 4.8, './models/tree-snow-a.glb', 0.2],
-    [-16.2, -5.4, 4.2, './models/tree-snow-b.glb', 1.5],
-    [1.5, -18.8, 4.9, './models/tree-snow-a.glb', 2.6],
-    [-5.2, 21.0, 4.4, './models/tree-snow-b.glb', 0.5],
-    [5.4, 20.6, 4.7, './models/tree-snow-a.glb', 1.8]
+    [-12.2, -2.2, 4.6, './models/tree-snow-a.glb', 0.4],
+    [12.2, -2.4, 4.3, './models/tree-snow-b.glb', 1.1],
+    [-12.3, 8.0, 4.1, './models/tree-snow-a.glb', 2.0],
+    [12.3, 7.8, 4.5, './models/tree-snow-b.glb', 0.8],
+    [4.9, -12.6, 4.8, './models/tree-snow-a.glb', 0.2],
+    [-11.5, -12.8, 4.2, './models/tree-snow-b.glb', 1.5],
+    [1.2, -16.0, 4.9, './models/tree-snow-a.glb', 2.6],
+    [-4.8, 17.0, 4.4, './models/tree-snow-b.glb', 0.5],
+    [4.8, 17.0, 4.7, './models/tree-snow-a.glb', 1.8]
   ];
   snowTreeDefs.forEach((t) => {
-    const onPlaza = Math.hypot(t[0], t[1]) <= 17.5;
+    const onPlaza = Math.hypot(t[0], t[1]) <= 13.5;
     placeModel(t[3], t[2], t[0], onPlaza ? 0.06 : 0, t[1], t[4]);
     addCircleCollider(t[0], t[1], 0.85);
   });
 
-  // 5) 시장 가판대 3개 (광장 가장자리, 정면이 중앙을 향하도록)
-  [[10.3, -8.8], [-11.2, -8.0], [10.4, 8.8]].forEach((s) => {
+  // 5) 시장 가판대 3개 (광장 안쪽 링, 정면이 중앙을 향하도록)
+  [[8.3, -5.8], [-8.4, -5.6], [8.4, 6.6]].forEach((s) => {
     placeModel('./models/fantasy-town/stall-red.glb', 2.2, s[0], 0.06, s[1], Math.atan2(-s[0], -s[1]));
     addCircleCollider(s[0], s[1], 1.15);
   });
 
   // 6) 원형 분수대 (서쪽 쉼터)
-  placeModel('./models/fantasy-town/fountain-round.glb', 0.6, -11.0, 0.06, 6.2, 0);
-  addCircleCollider(-11.0, 6.2, 2.15);
+  placeModel('./models/fantasy-town/fountain-round.glb', 0.6, -7.2, 0.06, 4.6, 0);
+  addCircleCollider(-7.2, 4.6, 2.15);
 
   // 7) 벤치 3개: 분수대 쪽 2개, 모닥불 쪽 1개 (정면이 대상을 바라보게)
   [
-    [-8.13, 8.63, -11.0, 6.2],
-    [-14.3, 3.7, -11.0, 6.2],
-    [8.65, 3.9, 6.5, 2.2]
+    [-4.4, 6.6, -7.2, 4.6],
+    [-10.4, 2.6, -7.2, 4.6],
+    [7.8, 3.8, 5.6, 2.4]
   ].forEach((b) => {
     placeModel('./models/bench.glb', 1.02, b[0], 0.06, b[1], Math.atan2(b[2] - b[0], b[3] - b[1]));
     addCircleCollider(b[0], b[1], 0.8);
   });
 
-  // 8) 광장 링 남쪽 입구 울타리 아크 (산책로 양옆, 문/길은 비움)
-  const FENCE_R = 17.6, FENCE_SCALE = 1.8;
-  [19, 25.5, 32, -19, -25.5, -32].forEach((deg) => {
+  // 8) 광장 링 남쪽 입구 울타리 아크 (산책로 양옆, 길은 비움)
+  const FENCE_R = 14.0, FENCE_SCALE = 1.8;
+  [12, 20.3, -12, -20.3].forEach((deg) => {
     const a = deg * Math.PI / 180;
     const holder = new THREE.Group();
-    holder.position.set(Math.sin(a) * FENCE_R, 0.06, Math.cos(a) * FENCE_R);
+    holder.position.set(Math.sin(a) * FENCE_R, 0.02, Math.cos(a) * FENCE_R);
     holder.rotation.y = a; // local +x가 원의 접선 방향
     scene.add(holder);
     addKitPart(holder, './models/cabin-fence.glb', 0.4, FENCE_SCALE, 0.55 * FENCE_SCALE, 0, -0.95 * FENCE_SCALE, 0);
   });
 
-  // 9) 남쪽 산책로 / 광장 입구: 순록과 썰매
-  placeModel('./models/reindeer.glb', 1.95, -3.4, 0.06, 16.0, 0.72);
-  addCircleCollider(-3.4, 16.0, 0.7);
-  placeModel('./models/sled.glb', 0.62, 3.1, 0.06, 16.5, -0.3);
-  addCircleCollider(3.1, 16.5, 0.75);
+  // 9) 남쪽 광장 입구: 순록과 썰매
+  placeModel('./models/reindeer.glb', 1.95, -2.9, 0.06, 11.0, 0.72);
+  addCircleCollider(-2.9, 11.0, 0.7);
+  placeModel('./models/sled.glb', 0.62, 2.9, 0.06, 11.1, -0.3);
+  addCircleCollider(2.9, 11.1, 0.75);
 
   // 10) 랜드마크 풍차 (북동쪽 외곽): 동화풍 타워 + Kenney windmill.glb 날개
   let windmillSpinner = null;
@@ -907,13 +879,13 @@ try {
       windmillSpinner = spinner;
     });
 
-    const wl = new THREE.PointLight(0xffbe55, 0.9, 8);
+    const wl = new THREE.PointLight(0xffa73b, 1.0, 8);
     wl.position.set(1.9, 3.55, 0);
     g.add(wl);
 
-    addCircleCollider(wx, wz, 2.1);
+    addCircleCollider(wx, wz, 2.4);
   }
-  buildWindmill(13.0, -15.0);
+  buildWindmill(8.3, -13.4);
 
   // =========================================================
   // 10. 눈송이 파티클 + 겨울밤 별빛 + 눈 위 발자국 시스템
@@ -968,57 +940,222 @@ try {
   // =========================================================
   // 11. 둥글둥글 귀여운 플레이어 캐릭터 (팔다리 스윙 모션)
   // =========================================================
-  const player = { x: 0, z: 11.5, r: 0.46, angle: Math.PI, bob: 0 };
+  const player = { x: 0, z: 9.5, r: 0.46, angle: Math.PI, bob: 0 };
   const playerGroup = new THREE.Group();
 
-  const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.72, 16), mat(0x16a34a));
-  pBody.position.y = 0.62; pBody.castShadow = true;
-  const pBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.34, 0.13, 16), mat(0x78350f));
-  pBelt.position.y = 0.5;
-  const pScarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.09, 10, 18), mat(0xef4444));
-  pScarf.rotation.x = Math.PI / 2; pScarf.position.y = 0.96;
-
-  const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 16), mat(0xffdec2));
-  pHead.position.y = 1.24; pHead.castShadow = true;
   const eyeGeo = new THREE.SphereGeometry(0.036, 8, 8);
   const eyeMat = mat(0x1e293b);
-  const pEyeL = new THREE.Mesh(eyeGeo, eyeMat); pEyeL.position.set(-0.1, 1.26, 0.27);
-  const pEyeR = pEyeL.clone(); pEyeR.position.x = 0.1;
-
-  const pHat = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.58, 16), mat(0x15803d));
-  pHat.position.y = 1.66; pHat.rotation.x = -0.1;
-  const pPom = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), mat(0xfef08a));
-  pPom.position.set(0, 1.94, -0.04);
-
   const armGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.42, 10);
-  const pArmL = new THREE.Mesh(armGeo, mat(0x16a34a)); pArmL.position.set(-0.36, 0.66, 0);
-  const pArmR = pArmL.clone(); pArmR.position.x = 0.36;
-
   const footGeo = new THREE.SphereGeometry(0.12, 10, 10);
   const footMat = mat(0x451a03);
-  const pFootL = new THREE.Mesh(footGeo, footMat); pFootL.scale.set(1, 0.7, 1.35); pFootL.position.set(-0.15, 0.1, 0);
-  const pFootR = pFootL.clone(); pFootR.position.x = 0.15;
+  const whiteFurMat = mat(0xf8fafc, { roughness: 0.78 });
+  const santaRedMat = mat(0xd21f2b, { roughness: 0.8 });
+  const grinchSkinMat = mat(0x82c91e, { roughness: 0.82 });
 
-  const elfParts = [pBody, pBelt, pScarf, pHead, pEyeL, pEyeR, pHat, pPom, pArmL, pArmR, pFootL, pFootR];
-  playerGroup.add(pBody, pBelt, pScarf, pHead, pEyeL, pEyeR, pHat, pPom, pArmL, pArmR, pFootL, pFootR);
+  // 소매(빨간 코트) + 흰 커프스 + 피부/장갑 손 — 팔 스윙용 메시 반환
+  function makeSleeveArm(x, coatMat, handMat) {
+    const sleeve = new THREE.Mesh(armGeo, coatMat);
+    sleeve.position.set(x, 0.67, 0);
+    sleeve.castShadow = true;
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.04, 8, 14), whiteFurMat);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.y = -0.19;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 10), handMat);
+    hand.position.y = -0.275;
+    sleeve.add(cuff, hand);
+    return sleeve;
+  }
 
-  // 사용자 제작 GLB 캐릭터 (산타 · 그린치) — playerGroup 안에서 즉시 전환
-  const santaHolder = new THREE.Group();
-  const grinchHolder = new THREE.Group();
-  santaHolder.visible = false;
-  grinchHolder.visible = false;
-  playerGroup.add(santaHolder, grinchHolder);
+  function makeBootFeet(matColor) {
+    const fm = mat(matColor, { roughness: 0.8 });
+    const footL = new THREE.Mesh(footGeo, fm);
+    footL.scale.set(1.05, 0.78, 1.4);
+    footL.position.set(-0.15, 0.1, 0);
+    footL.castShadow = true;
+    const footR = footL.clone();
+    footR.position.x = 0.15;
+    return [footL, footR];
+  }
 
-  // 높이 1.9m로 정규화(loadModel: Box3 균일 스케일 + 바닥 y=0 + 그림자) 후 정면(+z) 방향 보정
-  loadModel('./models/santa.glb', 1.9).then((model) => {
-    if (!model) return;
-    model.rotation.y = 0; // 두 모델 모두 정면이 +z (엘프의 눈·코와 같은 방향)
-    santaHolder.add(model);
-  });
-  loadModel('./models/grinch.glb', 1.9).then((model) => {
-    if (!model) return;
-    model.rotation.y = 0;
-    grinchHolder.add(model);
+  // ---------------------------------------------------------
+  // 캐릭터 1: 엘프 (기존 스타일 — 초록 옷 + 빨간 스카프 + 초록 뾰족모)
+  // ---------------------------------------------------------
+  function makeElf() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.72, 16), mat(0x16a34a));
+    body.position.y = 0.62; body.castShadow = true;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.34, 0.13, 16), mat(0x78350f));
+    belt.position.y = 0.5;
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.09, 10, 18), mat(0xef4444));
+    scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.96;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 16), mat(0xffdec2));
+    head.position.y = 1.24; head.castShadow = true;
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.1, 1.26, 0.27);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.1;
+
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.58, 16), mat(0x15803d));
+    hat.position.y = 1.66; hat.rotation.x = -0.1; hat.castShadow = true;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), mat(0xfef08a));
+    pom.position.set(0, 1.94, -0.04);
+
+    const armL = new THREE.Mesh(armGeo, mat(0x16a34a)); armL.position.set(-0.36, 0.66, 0); armL.castShadow = true;
+    const armR = armL.clone(); armR.position.x = 0.36;
+
+    const footL = new THREE.Mesh(footGeo, footMat); footL.scale.set(1, 0.7, 1.35); footL.position.set(-0.15, 0.1, 0);
+    const footR = footL.clone(); footR.position.x = 0.15;
+
+    g.add(body, belt, scarf, head, eyeL, eyeR, hat, pom, armL, armR, footL, footR);
+    return { group: g, armL: armL, armR: armR, footL: footL, footR: footR };
+  }
+
+  // ---------------------------------------------------------
+  // 캐릭터 2: 산타 (빨간 코트 + 흰 턱수염 + 빨간 산타모자 + 등 뒤 선물 보따리)
+  // ---------------------------------------------------------
+  function makeSanta() {
+    const g = new THREE.Group();
+    const skinMat = mat(0xffd7b5, { roughness: 0.82 });
+    const darkMat = mat(0x1f2937, { roughness: 0.7 });
+    const goldMat = mat(0xfbbf24, { roughness: 0.45, metalness: 0.25 });
+
+    // 빨간 코트 + 흰 털 단 + 검정 벨트 + 금 버클
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.78, 16), santaRedMat);
+    body.position.y = 0.64; body.castShadow = true;
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.06, 10, 24), whiteFurMat);
+    hem.rotation.x = Math.PI / 2; hem.position.y = 0.3;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.368, 0.14, 16), darkMat);
+    belt.position.y = 0.53;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.05), goldMat);
+    buckle.position.set(0, 0.53, 0.365);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.085, 10, 22), whiteFurMat);
+    collar.rotation.x = Math.PI / 2; collar.position.y = 0.98;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 16), skinMat);
+    head.position.y = 1.24; head.castShadow = true;
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.1, 1.28, 0.275);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.1;
+    // 볼터치
+    const cheekGeo = new THREE.SphereGeometry(0.05, 8, 8);
+    const cheekL = new THREE.Mesh(cheekGeo, mat(0xf9a8a8, { roughness: 0.9 }));
+    cheekL.scale.set(1.2, 0.75, 0.6); cheekL.position.set(-0.195, 1.18, 0.235);
+    const cheekR = cheekL.clone(); cheekR.position.x = 0.195;
+
+    // 하얀 턱수염(둥글둥글) + 콧수염 + 발그레한 코
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 14), whiteFurMat);
+    beard.scale.set(1.08, 1.18, 0.74);
+    beard.position.set(0, 1.0, 0.15);
+    beard.castShadow = true;
+    const stacheGeo = new THREE.SphereGeometry(0.09, 10, 8);
+    const stacheL = new THREE.Mesh(stacheGeo, whiteFurMat);
+    stacheL.scale.set(1.15, 0.55, 0.6); stacheL.position.set(-0.085, 1.2, 0.3); stacheL.rotation.z = 0.22;
+    const stacheR = stacheL.clone(); stacheR.position.x = 0.085; stacheR.rotation.z = -0.22;
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mat(0xff9e8a, { roughness: 0.7 }));
+    nose.position.set(0, 1.235, 0.325);
+
+    // 빨간 산타모자 + 흰 털 테두리 + 흰 방울
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 16), santaRedMat);
+    hat.position.y = 1.67; hat.rotation.x = -0.1; hat.castShadow = true;
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.075, 10, 22), whiteFurMat);
+    brim.rotation.x = Math.PI / 2; brim.position.set(0, 1.52, 0);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), whiteFurMat);
+    pom.position.set(0, 2.0, -0.06);
+
+    const armL = makeSleeveArm(-0.38, santaRedMat, skinMat);
+    const armR = makeSleeveArm(0.38, santaRedMat, skinMat);
+    const feet = makeBootFeet(0x2b1a12);
+    const footL = feet[0], footR = feet[1];
+
+    // 등 뒤 선물 보따리 (베이지 자루 + 밧줄 + 삐져나온 선물 상자 2개)
+    const sackMat = mat(0xb08452, { roughness: 0.92 });
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 14), sackMat);
+    sack.scale.set(1.0, 1.14, 0.92);
+    sack.position.set(0, 1.0, -0.4);
+    sack.castShadow = true;
+    const sackNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.16, 12), sackMat);
+    sackNeck.position.set(0, 1.48, -0.4);
+    const rope = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.035, 8, 16), mat(0x6b4423, { roughness: 0.9 }));
+    rope.rotation.x = Math.PI / 2; rope.position.set(0, 1.5, -0.4);
+    const gift1 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), mat(0xdc2626, { roughness: 0.7 }));
+    gift1.position.set(0.1, 1.6, -0.45); gift1.rotation.y = 0.5;
+    const gift2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), mat(0x16a34a, { roughness: 0.7 }));
+    gift2.position.set(-0.1, 1.57, -0.37); gift2.rotation.y = -0.4;
+
+    g.add(body, hem, belt, buckle, collar, head, eyeL, eyeR, cheekL, cheekR, beard, stacheL, stacheR, nose, hat, brim, pom, armL, armR, footL, footR, sack, sackNeck, rope, gift1, gift2);
+    return { group: g, armL: armL, armR: armR, footL: footL, footR: footR };
+  }
+
+  // ---------------------------------------------------------
+  // 캐릭터 3: 그린치 (연두 피부 + 뾰족 귀 + 노란 눈 + 산타 모자 + 빨간 코트)
+  // ---------------------------------------------------------
+  function makeGrinch() {
+    const g = new THREE.Group();
+    const darkMat = mat(0x1f2937, { roughness: 0.7 });
+    const goldMat = mat(0xfbbf24, { roughness: 0.45, metalness: 0.25 });
+    const greenDark = mat(0x4d7c0f, { roughness: 0.8 });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.37, 0.76, 16), santaRedMat);
+    body.position.y = 0.63; body.castShadow = true;
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.058, 10, 24), whiteFurMat);
+    hem.rotation.x = Math.PI / 2; hem.position.y = 0.29;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.36, 0.14, 16), darkMat);
+    belt.position.y = 0.52;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.05), goldMat);
+    buckle.position.set(0, 0.52, 0.355);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.08, 10, 22), whiteFurMat);
+    collar.rotation.x = Math.PI / 2; collar.position.y = 0.97;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 16), grinchSkinMat);
+    head.position.y = 1.24; head.castShadow = true;
+
+    // 뾰족 귀 2개 (옆으로 쫑긋)
+    const earGeo = new THREE.ConeGeometry(0.09, 0.3, 8);
+    const earL = new THREE.Mesh(earGeo, grinchSkinMat);
+    earL.scale.z = 0.55; earL.position.set(-0.35, 1.33, 0); earL.rotation.z = 1.05;
+    const earR = earL.clone(); earR.position.x = 0.35; earR.rotation.z = -1.05;
+
+    // 노랗게 빛나는 눈 + 작은 검은 동공 + 장난스러운 눈썹
+    const eyeYMat = mat(0xfacc15, { emissive: 0xfacc15, emissiveIntensity: 0.55, roughness: 0.3 });
+    const eyeGeoY = new THREE.SphereGeometry(0.052, 12, 10);
+    const pupilGeo = new THREE.SphereGeometry(0.023, 8, 8);
+    const eyeL = new THREE.Mesh(eyeGeoY, eyeYMat);
+    eyeL.scale.set(1.15, 0.82, 0.8); eyeL.position.set(-0.105, 1.275, 0.265); eyeL.rotation.z = -0.22;
+    const eyeR = new THREE.Mesh(eyeGeoY, eyeYMat);
+    eyeR.scale.set(1.15, 0.82, 0.8); eyeR.position.set(0.105, 1.275, 0.265); eyeR.rotation.z = 0.22;
+    const pupilL = new THREE.Mesh(pupilGeo, eyeMat); pupilL.position.set(0, 0, 0.04);
+    const pupilR = new THREE.Mesh(pupilGeo, eyeMat); pupilR.position.set(0, 0, 0.04);
+    eyeL.add(pupilL); eyeR.add(pupilR);
+    const browGeo = new THREE.BoxGeometry(0.11, 0.028, 0.03);
+    const browL = new THREE.Mesh(browGeo, greenDark); browL.position.set(-0.105, 1.365, 0.275); browL.rotation.z = 0.32;
+    const browR = new THREE.Mesh(browGeo, greenDark); browR.position.set(0.105, 1.365, 0.275); browR.rotation.z = -0.32;
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mat(0x65a30d, { roughness: 0.75 }));
+    nose.position.set(0, 1.2, 0.31);
+    // 씨익 웃는 입
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 6, 16, Math.PI), greenDark);
+    mouth.position.set(0, 1.17, 0.275); mouth.rotation.z = Math.PI;
+
+    // 빨간 산타모자 + 흰 테두리(살짝 기울임) + 흰 방울
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 16), santaRedMat);
+    hat.position.y = 1.67; hat.rotation.set(-0.1, 0, 0.1); hat.castShadow = true;
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.075, 10, 22), whiteFurMat);
+    brim.rotation.x = Math.PI / 2; brim.position.set(0, 1.52, 0);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), whiteFurMat);
+    pom.position.set(-0.03, 1.99, -0.06);
+
+    const armL = makeSleeveArm(-0.375, santaRedMat, grinchSkinMat);
+    const armR = makeSleeveArm(0.375, santaRedMat, grinchSkinMat);
+    const feet = makeBootFeet(0x3b2f1a);
+    const footL = feet[0], footR = feet[1];
+
+    g.add(body, hem, belt, buckle, collar, head, earL, earR, eyeL, eyeR, browL, browR, nose, mouth, hat, brim, pom, armL, armR, footL, footR);
+    return { group: g, armL: armL, armR: armR, footL: footL, footR: footR };
+  }
+
+  // 코드로 만든 동글동글 미니어처 캐릭터 3종 — playerGroup 안에서 즉시 전환
+  const characters = { elf: makeElf(), santa: makeSanta(), grinch: makeGrinch() };
+  Object.keys(characters).forEach((k) => {
+    characters[k].group.visible = false;
+    playerGroup.add(characters[k].group);
   });
 
   const characterModes = ['elf', 'santa', 'grinch'];
@@ -1028,10 +1165,7 @@ try {
 
   function applyCharacter(mode) {
     characterMode = mode;
-    const showElf = mode === 'elf';
-    elfParts.forEach((m) => { m.visible = showElf; });
-    santaHolder.visible = mode === 'santa';
-    grinchHolder.visible = mode === 'grinch';
+    characterModes.forEach((k) => { characters[k].group.visible = (k === mode); });
     if (btnCharacter) btnCharacter.textContent = '캐릭터: ' + characterLabels[mode];
     glbState.character = mode;
   }
@@ -1060,7 +1194,7 @@ try {
 
   const camPresets = {
     back: { dist: 9.2, pitch: 0.46, lookY: 1.55, label: '시점: 백뷰' },
-    quarter: { dist: 16.5, pitch: 0.68, lookY: 1.0, label: '시점: 쿼터뷰' }
+    quarter: { dist: 14.5, pitch: 0.64, lookY: 1.0, label: '시점: 쿼터뷰' }
   };
   let currentCamMode = 'back';
   let curCamDist = camPresets.back.dist;
@@ -1279,20 +1413,13 @@ try {
         player.bob = 0;
       }
 
-      // 팔다리 걷기 애니메이션 (엘프)
+      // 팔다리 걷기 애니메이션 (현재 선택된 동글 캐릭터 리그)
+      const rig = characters[characterMode];
       const swing = Math.sin(player.bob) * 0.45;
-      pArmL.rotation.x = swing;
-      pArmR.rotation.x = -swing;
-      pFootL.position.z = -swing * 0.25;
-      pFootR.position.z = swing * 0.25;
-
-      // GLB 캐릭터(산타·그린치)도 걸을 때 통통 튀는 느낌이 살도록 살짝 흔들어 줌
-      const glbSway = characterMode === 'elf' ? 0 : Math.sin(player.bob) * 0.055;
-      const glbTilt = characterMode === 'elf' ? 0 : Math.abs(Math.sin(player.bob)) * 0.04;
-      santaHolder.rotation.z = glbSway;
-      grinchHolder.rotation.z = glbSway;
-      santaHolder.rotation.x = glbTilt;
-      grinchHolder.rotation.x = glbTilt;
+      rig.armL.rotation.x = swing;
+      rig.armR.rotation.x = -swing;
+      rig.footL.position.z = -swing * 0.25;
+      rig.footR.position.z = swing * 0.25;
 
       playerGroup.position.set(player.x, Math.abs(Math.sin(player.bob)) * 0.08, player.z);
       playerGroup.rotation.y = player.angle;

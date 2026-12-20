@@ -93,6 +93,9 @@
     <button id="btn-auto-cam" class="glass-pill ctrl-btn px-3 py-1.5 rounded-full text-slate-300 text-[11px] font-bold">
       자동 회전 OFF
     </button>
+    <button id="btn-character" class="glass-pill ctrl-btn px-3 py-1.5 rounded-full text-rose-100 text-[11px] font-bold" aria-label="플레이어 캐릭터 전환">
+      캐릭터: 엘프
+    </button>
   </div>
 
   <div class="flex items-center gap-1.5 pointer-events-auto">
@@ -996,7 +999,48 @@ try {
   const pFootL = new THREE.Mesh(footGeo, footMat); pFootL.scale.set(1, 0.7, 1.35); pFootL.position.set(-0.15, 0.1, 0);
   const pFootR = pFootL.clone(); pFootR.position.x = 0.15;
 
+  const elfParts = [pBody, pBelt, pScarf, pHead, pEyeL, pEyeR, pHat, pPom, pArmL, pArmR, pFootL, pFootR];
   playerGroup.add(pBody, pBelt, pScarf, pHead, pEyeL, pEyeR, pHat, pPom, pArmL, pArmR, pFootL, pFootR);
+
+  // 사용자 제작 GLB 캐릭터 (산타 · 그린치) — playerGroup 안에서 즉시 전환
+  const santaHolder = new THREE.Group();
+  const grinchHolder = new THREE.Group();
+  santaHolder.visible = false;
+  grinchHolder.visible = false;
+  playerGroup.add(santaHolder, grinchHolder);
+
+  // 높이 1.9m로 정규화(loadModel: Box3 균일 스케일 + 바닥 y=0 + 그림자) 후 정면(+z) 방향 보정
+  loadModel('./models/santa.glb', 1.9).then((model) => {
+    if (!model) return;
+    model.rotation.y = 0; // 두 모델 모두 정면이 +z (엘프의 눈·코와 같은 방향)
+    santaHolder.add(model);
+  });
+  loadModel('./models/grinch.glb', 1.9).then((model) => {
+    if (!model) return;
+    model.rotation.y = 0;
+    grinchHolder.add(model);
+  });
+
+  const characterModes = ['elf', 'santa', 'grinch'];
+  const characterLabels = { elf: '엘프', santa: '산타', grinch: '그린치' };
+  let characterMode = 'elf';
+  const btnCharacter = document.getElementById('btn-character');
+
+  function applyCharacter(mode) {
+    characterMode = mode;
+    const showElf = mode === 'elf';
+    elfParts.forEach((m) => { m.visible = showElf; });
+    santaHolder.visible = mode === 'santa';
+    grinchHolder.visible = mode === 'grinch';
+    if (btnCharacter) btnCharacter.textContent = '캐릭터: ' + characterLabels[mode];
+    glbState.character = mode;
+  }
+
+  btnCharacter.addEventListener('click', () => {
+    const next = characterModes[(characterModes.indexOf(characterMode) + 1) % characterModes.length];
+    applyCharacter(next);
+  });
+  applyCharacter('elf');
   playerGroup.position.set(player.x, 0, player.z);
   scene.add(playerGroup);
 
@@ -1235,12 +1279,20 @@ try {
         player.bob = 0;
       }
 
-      // 팔다리 걷기 애니메이션
+      // 팔다리 걷기 애니메이션 (엘프)
       const swing = Math.sin(player.bob) * 0.45;
       pArmL.rotation.x = swing;
       pArmR.rotation.x = -swing;
       pFootL.position.z = -swing * 0.25;
       pFootR.position.z = swing * 0.25;
+
+      // GLB 캐릭터(산타·그린치)도 걸을 때 통통 튀는 느낌이 살도록 살짝 흔들어 줌
+      const glbSway = characterMode === 'elf' ? 0 : Math.sin(player.bob) * 0.055;
+      const glbTilt = characterMode === 'elf' ? 0 : Math.abs(Math.sin(player.bob)) * 0.04;
+      santaHolder.rotation.z = glbSway;
+      grinchHolder.rotation.z = glbSway;
+      santaHolder.rotation.x = glbTilt;
+      grinchHolder.rotation.x = glbTilt;
 
       playerGroup.position.set(player.x, Math.abs(Math.sin(player.bob)) * 0.08, player.z);
       playerGroup.rotation.y = player.angle;

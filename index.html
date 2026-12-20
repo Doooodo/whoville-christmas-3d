@@ -528,13 +528,13 @@ try {
     g.position.set(x, 0, z);
     scene.add(g);
 
-    const pl = new THREE.PointLight(0xffa73b, 1.75, 12, 1.5);
+    const pl = new THREE.PointLight(0xffa73b, 1.55, 8.5, 2.0);
     pl.position.set(0, 3.05, 0);
 
     // Z-파이팅 방지를 위해 y=0.085로 충분히 띄움
     const pool = new THREE.Mesh(
       new THREE.CircleGeometry(2.6, 28),
-      new THREE.MeshBasicMaterial({ color: 0xffa73b, transparent: true, opacity: 0.2, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xffa73b, transparent: true, opacity: 0.16, depthWrite: false })
     );
     pool.rotation.x = -Math.PI / 2;
     pool.position.y = 0.085;
@@ -562,7 +562,7 @@ try {
   // =========================================================
   // 중앙 대형 트리: tree-decorated-snow.glb (높이 9.4m, 별 장식 포함)
   placeModel('./models/tree-decorated-snow.glb', 9.4, 0, 0.22, 0, 0.35);
-  const treeGlow = new THREE.PointLight(0xffa73b, 1.5, 18);
+  const treeGlow = new THREE.PointLight(0xffa73b, 1.45, 9.0, 2.0);
   treeGlow.position.set(0, 4.6, 0);
   scene.add(treeGlow);
   addCircleCollider(0, 0, 1.25);
@@ -590,7 +590,7 @@ try {
     mat(0xffb24a, { emissive: 0xff8a1f, emissiveIntensity: 2.4 })
   );
   flame.position.y = 0.54;
-  const fireLight = new THREE.PointLight(0xffa73b, 1.85, 11);
+  const fireLight = new THREE.PointLight(0xffa73b, 1.7, 7.5, 2.0);
   fireLight.position.set(0, 1.2, 0);
   fireGroup.add(flame, fireLight);
   scene.add(fireGroup);
@@ -672,7 +672,7 @@ try {
 
     // 처마 밑 전구 줄 + 따뜻한 문가 조명
     addStringLights(cabin, -1.15 * S, 2.1, 0.72 * S, 1.15 * S, 2.1, 0.72 * S, 9);
-    const warmGlow = new THREE.PointLight(0xffa73b, 1.35, 11);
+    const warmGlow = new THREE.PointLight(0xffa73b, 1.45, 6.8, 2.0);
     warmGlow.position.set(0.5 * S, 1.8, 1.2 * S);
     cabin.add(warmGlow);
 
@@ -769,8 +769,8 @@ try {
   // 2) 눈사람 2종
   placeModel('./models/snowman-hat.glb', 1.65, -3.4, 0.06, 2.6, 0.35);
   addCircleCollider(-3.4, 2.6, 0.55);
-  placeModel('./models/snowman.glb', 1.45, 5.0, 0.06, 5.6, -0.3);
-  addCircleCollider(5.0, 5.6, 0.55);
+  placeModel('./models/snowman.glb', 1.45, 2.4, 0.06, 5.6, -0.3);
+  addCircleCollider(2.4, 5.6, 0.55);
 
   // 3) 눈더미 (외곽 가장자리)
   addSnowMound(-14.3, 11.2, 1.9, 0.58, 1.7);
@@ -879,7 +879,7 @@ try {
       windmillSpinner = spinner;
     });
 
-    const wl = new THREE.PointLight(0xffa73b, 1.0, 8);
+    const wl = new THREE.PointLight(0xffa73b, 1.15, 6.0, 2.0);
     wl.position.set(1.9, 3.55, 0);
     g.add(wl);
 
@@ -1189,11 +1189,11 @@ try {
 
   let camYaw = 0.0;
   let targetCamYaw = 0.0;
-  let camPitch = 0.48;       // 라디안 (음수면 위를 올려다봄, 양수면 아래를 내려다봄)
-  let targetCamPitch = 0.48;
+  let camPitch = 0.36;       // 라디안 (음수면 위를 올려다봄, 양수면 아래를 내려다봄)
+  let targetCamPitch = 0.36;
 
   const camPresets = {
-    back: { dist: 9.2, pitch: 0.46, lookY: 1.55, label: '시점: 백뷰' },
+    back: { dist: 9.4, pitch: 0.36, lookY: 1.45, label: '시점: 백뷰' },
     quarter: { dist: 14.5, pitch: 0.64, lookY: 1.0, label: '시점: 쿼터뷰' }
   };
   let currentCamMode = 'back';

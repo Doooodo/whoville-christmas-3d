@@ -21,7 +21,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #16213e;
+    background: #1b2a4d;
     font-family: 'Noto Sans KR', sans-serif;
     touch-action: none;
   }
@@ -87,12 +87,6 @@
     <div class="glass-pill px-3 py-1.5 rounded-full text-amber-100 text-xs font-extrabold tracking-tight flex items-center gap-1.5">
       <span>🎄</span><span>후빌 광장</span>
     </div>
-    <button id="btn-cam-mode" class="glass-pill ctrl-btn px-3 py-1.5 rounded-full text-sky-100 text-[11px] font-bold">
-      시점: 백뷰
-    </button>
-    <button id="btn-auto-cam" class="glass-pill ctrl-btn px-3 py-1.5 rounded-full text-slate-300 text-[11px] font-bold">
-      자동 회전 OFF
-    </button>
     <button id="btn-character" class="glass-pill ctrl-btn px-3 py-1.5 rounded-full text-rose-100 text-[11px] font-bold" aria-label="플레이어 캐릭터 전환">
       캐릭터: 엘프
     </button>
@@ -114,7 +108,7 @@
     <div id="joy-knob"></div>
   </div>
   <div class="hidden sm:block glass-pill px-3.5 py-1.5 rounded-full text-[11px] text-slate-200/85">
-    WASD 이동 · 드래그 / ◀▶ 시점 회전
+    WASD 이동 · 상하좌우 드래그 / ◀▶ 시점 조절
   </div>
 </div>
 
@@ -144,13 +138,13 @@ try {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.18;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x16213e);
-  scene.fog = new THREE.FogExp2(0x16213e, 0.012);
+  scene.background = new THREE.Color(0x1b2a4d);
+  scene.fog = new THREE.FogExp2(0x1b2a4d, 0.0095);
 
-  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.2, 160);
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 180);
 
   function onResize() {
     const w = window.innerWidth;
@@ -163,12 +157,12 @@ try {
   onResize();
 
   // =========================================================
-  // 2. 조명 (뽀얀 눈밭 + 차가운 달빛 + 따뜻한 실내 불빛)
+  // 2. 조명 (뽀얀 눈밭 + 차가운 달빛 + 따뜻한 크리스마스 불빛)
   // =========================================================
-  const hemiLight = new THREE.HemisphereLight(0x7b96cc, 0x1b2238, 0.38);
+  const hemiLight = new THREE.HemisphereLight(0xa3bcf0, 0x334166, 0.68);
   scene.add(hemiLight);
 
-  const moonLight = new THREE.DirectionalLight(0xbcd3ff, 0.62);
+  const moonLight = new THREE.DirectionalLight(0xd6e6ff, 0.92);
   moonLight.position.set(-18, 30, 16);
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.width = 2048;
@@ -329,18 +323,16 @@ try {
   const fenceWoodMat = mat(0x7c5334, { roughness: 0.86 });
 
   // =========================================================
-  // 3-1. Kenney GLB 모델 로더 (GLTFLoader r128)
+  // 3-1. Kenney GLB 캐시 로더 (URL당 1회 로드 후 clone 재사용)
   // =========================================================
   const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
   const glbState = { loaded: [], failed: [] };
+  const glbCache = new Map();
   window.__whoville = glbState;
 
-  // .glb 모델을 불러와 targetHeight에 비례해 균일 스케일하고,
-  // 바닥(min.y)이 정확히 y = 0에 닿도록 정렬한 뒤 모든 메시에 그림자를 켠다.
-  // (opts.keepLayout: 통나무집 모듈·풍차 날개처럼 원점 기준 좌표가 중요한 파츠용)
-  function loadModel(url, targetHeight, opts) {
-    opts = opts || {};
-    return new Promise((resolve) => {
+  function loadBaseTemplate(url) {
+    if (glbCache.has(url)) return glbCache.get(url);
+    const promise = new Promise((resolve) => {
       if (!gltfLoader) {
         console.warn('[GLB] GLTFLoader를 사용할 수 없어 모델을 건너뜁니다:', url);
         glbState.failed.push(url);
@@ -352,23 +344,9 @@ try {
           url,
           (gltf) => {
             try {
-              const model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-              if (!model) throw new Error('빈 glTF 씬');
-              model.updateMatrixWorld(true);
-              const box = new THREE.Box3().setFromObject(model);
-              const size = box.getSize(new THREE.Vector3());
-              const scale = targetHeight / Math.max(size.y, 0.0001);
-              model.scale.setScalar(scale);
-              model.updateMatrixWorld(true);
-
-              if (!opts.keepLayout) {
-                const box2 = new THREE.Box3().setFromObject(model);
-                model.position.x -= (box2.min.x + box2.max.x) / 2;
-                model.position.z -= (box2.min.z + box2.max.z) / 2;
-                model.position.y -= box2.min.y;
-              }
-
-              model.traverse((obj) => {
+              const template = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+              if (!template) throw new Error('빈 glTF 씬');
+              template.traverse((obj) => {
                 if (!obj.isMesh) return;
                 obj.castShadow = true;
                 obj.receiveShadow = true;
@@ -376,7 +354,6 @@ try {
                 mats.forEach((m) => {
                   if (!m) return;
                   if (m.map) {
-                    // Kenney 컬러맵 본연의 쨍한 색감이 물 빠지지 않도록 sRGB 인코딩 명시
                     m.map.encoding = THREE.sRGBEncoding;
                     m.map.anisotropy = 4;
                   }
@@ -385,9 +362,8 @@ try {
                   m.needsUpdate = true;
                 });
               });
-
               glbState.loaded.push(url);
-              resolve(model);
+              resolve(template);
             } catch (err) {
               console.warn('[GLB] 모델 처리 실패 — 화면은 계속 진행합니다:', url, err);
               glbState.failed.push(url);
@@ -406,6 +382,41 @@ try {
         glbState.failed.push(url);
         resolve(null);
       }
+    });
+    glbCache.set(url, promise);
+    return promise;
+  }
+
+  // .glb 모델을 불러와 targetHeight 또는 opts.rawScale로 스케일하고 정렬
+  function loadModel(url, targetHeight, opts) {
+    opts = opts || {};
+    return loadBaseTemplate(url).then((template) => {
+      if (!template) return null;
+      const model = template.clone(true);
+      model.updateMatrixWorld(true);
+      if (opts.rawScale !== undefined) {
+        model.scale.setScalar(opts.rawScale);
+      } else {
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const scale = targetHeight / Math.max(size.y, 0.0001);
+        model.scale.setScalar(scale);
+      }
+      model.updateMatrixWorld(true);
+
+      if (!opts.keepLayout && opts.rawScale === undefined) {
+        const box2 = new THREE.Box3().setFromObject(model);
+        model.position.x -= (box2.min.x + box2.max.x) / 2;
+        model.position.z -= (box2.min.z + box2.max.z) / 2;
+        model.position.y -= box2.min.y;
+      }
+
+      if (opts.castShadow === false) {
+        model.traverse((obj) => {
+          if (obj.isMesh) obj.castShadow = false;
+        });
+      }
+      return model;
     });
   }
 
@@ -434,15 +445,27 @@ try {
     });
   }
 
+  // Kenney 네이티브 그리드 단위(1.0 = 1칸) 그대로 scale배해 정확히 스냅 배치
+  function addRawPart(parent, url, scale, x, y, z, rotY, opts) {
+    const loadOpts = Object.assign({ rawScale: scale, keepLayout: true }, opts || {});
+    loadModel(url, scale, loadOpts).then((model) => {
+      if (!model) return;
+      model.position.set(x, y, z);
+      model.rotation.y = rotY || 0;
+      parent.add(model);
+      if (opts && opts.onLoaded) opts.onLoaded(model);
+    });
+  }
+
   // =========================================================
-  // 4. 충돌체
+  // 4. 충돌체 (내곽 건물 사이 골목길까지 자유롭게 산책하도록 반경 28.5m 확장)
   // =========================================================
   const circleColliders = [];
   function addCircleCollider(x, z, r) {
     circleColliders.push({ x: x, z: z, r: r });
   }
   function hitsAny(x, z, r) {
-    if (Math.hypot(x, z) > 24) return true;
+    if (Math.hypot(x, z) > 28.5) return true;
     for (let i = 0; i < circleColliders.length; i++) {
       const c = circleColliders[i];
       if (Math.hypot(x - c.x, z - c.z) < r + c.r) return true;
@@ -450,11 +473,217 @@ try {
     return false;
   }
 
+  // 쿼터뷰 시야 가림 반투명 처리 볼륨 (카메라 줌인/아웃 없이 가리는 건물·트리만 부드럽게 투명화)
+  const cameraObstacles = [];
+  const occluderEntries = [];
+  const occluderMap = new Map();
+
+  function getOccluderEntry(group) {
+    if (!group) return null;
+    let entry = occluderMap.get(group);
+    if (!entry) {
+      entry = { group: group, alpha: 1.0, blocked: false };
+      occluderMap.set(group, entry);
+      occluderEntries.push(entry);
+    }
+    return entry;
+  }
+
+  function addCamBox(cx, cz, rotY, hx, hz, minY, maxY, group) {
+    cameraObstacles.push({
+      type: 'obb',
+      cx: cx, cz: cz,
+      cos: Math.cos(rotY), sin: Math.sin(rotY),
+      hx: hx, hz: hz,
+      minY: minY, maxY: maxY,
+      entry: getOccluderEntry(group)
+    });
+  }
+  function addLocalCamBox(houseX, houseZ, rotY, lx, lz, hx, hz, minY, maxY, group) {
+    const cos = Math.cos(rotY), sin = Math.sin(rotY);
+    addCamBox(
+      houseX + lx * cos + lz * sin,
+      houseZ - lx * sin + lz * cos,
+      rotY, hx, hz, minY, maxY, group
+    );
+  }
+  function addCamCyl(cx, cz, r, minY, maxY, group) {
+    cameraObstacles.push({
+      type: 'cyl',
+      cx: cx, cz: cz, r: r,
+      minY: minY, maxY: maxY,
+      entry: getOccluderEntry(group)
+    });
+  }
+
+  function intersectRayOBB(ax, ay, az, dx, dy, dz, obb) {
+    const rx = ax - obb.cx, rz = az - obb.cz;
+    const ox = rx * obb.cos - rz * obb.sin;
+    const oz = rx * obb.sin + rz * obb.cos;
+    const ldx = dx * obb.cos - dz * obb.sin;
+    const ldz = dx * obb.sin + dz * obb.cos;
+
+    const hx = obb.hx + 0.32;
+    const hz = obb.hz + 0.32;
+    const minY = obb.minY;
+    const maxY = obb.maxY + 0.25;
+
+    let tmin = 0.0, tmax = 1.0;
+
+    if (Math.abs(ldx) < 1e-6) {
+      if (ox < -hx || ox > hx) return 1.0;
+    } else {
+      let t1 = (-hx - ox) / ldx;
+      let t2 = (hx - ox) / ldx;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return 1.0;
+    }
+
+    if (Math.abs(ldz) < 1e-6) {
+      if (oz < -hz || oz > hz) return 1.0;
+    } else {
+      let t1 = (-hz - oz) / ldz;
+      let t2 = (hz - oz) / ldz;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return 1.0;
+    }
+
+    if (Math.abs(dy) < 1e-6) {
+      if (ay < minY || ay > maxY) return 1.0;
+    } else {
+      let t1 = (minY - ay) / dy;
+      let t2 = (maxY - ay) / dy;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return 1.0;
+    }
+
+    if (tmin <= 0.0001) {
+      const n0 = Math.max(Math.abs(ox) / hx, Math.abs(oz) / hz);
+      const n1 = Math.max(Math.abs(ox + ldx * 0.05) / hx, Math.abs(oz + ldz * 0.05) / hz);
+      return n1 > n0 ? 1.0 : 0.05;
+    }
+    return tmin;
+  }
+
+  function intersectRayCyl(ax, ay, az, dx, dy, dz, cyl) {
+    const ox = ax - cyl.cx, oz = az - cyl.cz;
+    const R = cyl.r + 0.32;
+    const minY = cyl.minY;
+    const maxY = cyl.maxY + 0.25;
+
+    let tyMin = 0.0, tyMax = 1.0;
+    if (Math.abs(dy) < 1e-6) {
+      if (ay < minY || ay > maxY) return 1.0;
+    } else {
+      let t1 = (minY - ay) / dy;
+      let t2 = (maxY - ay) / dy;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tyMin) tyMin = t1;
+      if (t2 < tyMax) tyMax = t2;
+      if (tyMin > tyMax) return 1.0;
+    }
+
+    const a = dx * dx + dz * dz;
+    const b = 2 * (ox * dx + oz * dz);
+    const c = ox * ox + oz * oz - R * R;
+
+    let tcMin = 0.0, tcMax = 1.0;
+    if (a < 1e-8) {
+      if (c > 0) return 1.0;
+    } else {
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) return 1.0;
+      const sq = Math.sqrt(disc);
+      const t1 = (-b - sq) / (2 * a);
+      const t2 = (-b + sq) / (2 * a);
+      if (t1 > tcMin) tcMin = t1;
+      if (t2 < tcMax) tcMax = t2;
+      if (tcMin > tcMax) return 1.0;
+    }
+
+    const tmin = Math.max(tyMin, tcMin);
+    const tmax = Math.min(tyMax, tcMax);
+    if (tmin > tmax) return 1.0;
+
+    if (tmin <= 0.0001) {
+      return (ox * dx + oz * dz >= 0) ? 1.0 : 0.05;
+    }
+    return tmin;
+  }
+
+  function applyGroupOpacity(group, alpha) {
+    const faded = alpha < 0.99;
+    group.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      if (!obj.userData._fadeCloned) {
+        const cloned = mats.map((m) => {
+          const c = m.clone();
+          c.userData = Object.assign({}, m.userData, {
+            _origTransparent: !!m.transparent,
+            _origOpacity: m.opacity !== undefined ? m.opacity : 1.0,
+            _origDepthWrite: m.depthWrite !== undefined ? m.depthWrite : true
+          });
+          return c;
+        });
+        obj.material = Array.isArray(obj.material) ? cloned : cloned[0];
+        obj.userData._fadeCloned = true;
+      }
+      const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        if (m.blending === THREE.AdditiveBlending) continue;
+        const origT = m.userData._origTransparent;
+        const origO = m.userData._origOpacity;
+        const origD = m.userData._origDepthWrite;
+        const nextT = faded ? true : origT;
+        if (m.transparent !== nextT) {
+          m.transparent = nextT;
+          m.needsUpdate = true;
+        }
+        m.opacity = faded ? origO * alpha : origO;
+        m.depthWrite = faded ? false : origD;
+      }
+    });
+  }
+
+  function updateOccluders(ax, ay, az, bx, by, bz, dt) {
+    for (let i = 0; i < occluderEntries.length; i++) {
+      occluderEntries[i].blocked = false;
+    }
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    for (let i = 0; i < cameraObstacles.length; i++) {
+      const obs = cameraObstacles[i];
+      if (!obs.entry || obs.entry.blocked) continue;
+      const t = obs.type === 'obb'
+        ? intersectRayOBB(ax, ay, az, dx, dy, dz, obs)
+        : intersectRayCyl(ax, ay, az, dx, dy, dz, obs);
+      if (t < 1.0) obs.entry.blocked = true;
+    }
+    const lerpRate = Math.min(1, dt * 8.5);
+    for (let i = 0; i < occluderEntries.length; i++) {
+      const entry = occluderEntries[i];
+      const target = entry.blocked ? 0.24 : 1.0;
+      const nextAlpha = entry.alpha + (target - entry.alpha) * lerpRate;
+      const snapped = Math.abs(nextAlpha - target) < 0.004 ? target : nextAlpha;
+      if (Math.abs(snapped - entry.alpha) > 0.001) {
+        entry.alpha = snapped;
+        applyGroupOpacity(entry.group, entry.alpha);
+      }
+    }
+  }
+
   // =========================================================
   // 5. 지면 & Z-파이팅 완벽 제거 (높이 분리 + 비겹침 배치)
   // =========================================================
   const ground = new THREE.Mesh(
-    new THREE.BoxGeometry(88, 0.4, 88),
+    new THREE.BoxGeometry(114, 0.4, 114),
     mat(0xeef4ff, { map: snowTex, roughness: 0.94 })
   );
   ground.position.y = -0.2; // top = 0.0
@@ -479,7 +708,7 @@ try {
   scene.add(southPath);
 
   const centerRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.7, 4.1, 0.16, 40),
+    new THREE.CylinderGeometry(4.2, 4.65, 0.16, 48),
     mat(0xf4f8ff, { roughness: 0.92 })
   );
   centerRing.position.y = 0.14; // top = 0.22
@@ -539,7 +768,7 @@ try {
     pool.rotation.x = -Math.PI / 2;
     pool.position.y = 0.085;
     g.add(pl, pool);
-    addCircleCollider(x, z, 0.32);
+    addCircleCollider(x, z, 0.22);
 
     // 모델 로드 전에도 불빛과 빛 풀은 그대로 유지됨
     loadModel('./models/lantern.glb', 3.45).then((model) => {
@@ -558,26 +787,349 @@ try {
   }
 
   // =========================================================
-  // 7. 중앙 트리, 선물 상자, 모닥불 (Kenney GLB 모델)
+  // 7. 중앙 초대형 크리스마스 트리 & 반짝이는 수많은 전구 + 선물 상자 + 모닥불
   // =========================================================
-  // 중앙 대형 트리: tree-decorated-snow.glb (높이 9.4m, 별 장식 포함)
-  placeModel('./models/tree-decorated-snow.glb', 9.4, 0, 0.22, 0, 0.35);
-  const treeGlow = new THREE.PointLight(0xffa73b, 1.45, 9.0, 2.0);
-  treeGlow.position.set(0, 4.6, 0);
-  scene.add(treeGlow);
-  addCircleCollider(0, 0, 1.25);
+  function createRadialGlowTexture(innerStop, midStop) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(innerStop, 'rgba(255,250,235,0.92)');
+    grad.addColorStop(midStop, 'rgba(255,220,145,0.35)');
+    grad.addColorStop(1, 'rgba(255,190,90,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
 
-  // 트리 주변 선물 10개: present-a-cube / present-b-round 교차 배치
+  function createStarburstTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, 'rgba(255,255,245,1)');
+    grad.addColorStop(0.18, 'rgba(255,236,160,0.92)');
+    grad.addColorStop(0.45, 'rgba(255,190,75,0.28)');
+    grad.addColorStop(1, 'rgba(255,165,40,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+
+    // 4방향 크리스마스 별빛 플레어
+    g.save();
+    g.translate(128, 128);
+    for (let k = 0; k < 4; k++) {
+      g.rotate(Math.PI / 4);
+      const len = k % 2 === 0 ? 122 : 74;
+      const wid = k % 2 === 0 ? 10 : 6;
+      const rg = g.createLinearGradient(-len, 0, len, 0);
+      rg.addColorStop(0, 'rgba(255,235,170,0)');
+      rg.addColorStop(0.5, 'rgba(255,255,240,0.95)');
+      rg.addColorStop(1, 'rgba(255,235,170,0)');
+      g.fillStyle = rg;
+      g.beginPath();
+      g.ellipse(0, 0, len, wid, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+    return new THREE.CanvasTexture(c);
+  }
+
+  // 중앙 초대형 트리: tree-decorated-snow.glb (높이 14.8m — 광장 전체를 압도하는 랜드마크)
+  const TREE_BASE_Y = 0.22;
+  const TREE_HEIGHT = 14.8;
+  const mainTreeHolder = placeModel('./models/tree-decorated-snow.glb', TREE_HEIGHT, 0, TREE_BASE_Y, 0, 0.35);
+
+  // tree-decorated-snow.glb 실측 외곽 윤곽선(정규화 높이 u → 반지름/높이 비율)
+  const treeProfile = [
+    [0.14, 0.278],
+    [0.23, 0.283],
+    [0.32, 0.236],
+    [0.44, 0.217],
+    [0.56, 0.183],
+    [0.66, 0.164],
+    [0.76, 0.118],
+    [0.84, 0.068],
+    [0.90, 0.048]
+  ];
+  function getTreeRadiusAt(u) {
+    for (let i = 0; i < treeProfile.length - 1; i++) {
+      const a = treeProfile[i], b = treeProfile[i + 1];
+      if (u >= a[0] && u <= b[0]) {
+        const t = (u - a[0]) / (b[0] - a[0]);
+        return (a[1] + (b[1] - a[1]) * t) * TREE_HEIGHT;
+      }
+    }
+    return treeProfile[treeProfile.length - 1][1] * TREE_HEIGHT;
+  }
+
+  // 트리 전체를 촘촘히 감싸는 340개의 밝은 크리스마스 전구 (따뜻한 골드 중심 + 클래식 컬러 포인트)
+  const TREE_BULB_COUNT = 340;
+  const treeLightColors = [
+    0xffe699, 0xffd166, 0xffb833, 0xfff3c4, 0xffd97d, // 따뜻한 골드·전구색 중심
+    0xff4d5a, 0xff6b6b,                                // 클래식 크리스마스 레드
+    0xffe082, 0xffc857,                                // 황금빛 강조
+    0x5eead4, 0x60a5fa, 0x4ade80                       // 반짝이는 에메랄드·사파이어 포인트
+  ];
+  const treeBulbPos = new Float32Array(TREE_BULB_COUNT * 3);
+  const treeBulbBaseCol = new Float32Array(TREE_BULB_COUNT * 3);
+  const treeBulbCoreCol = new Float32Array(TREE_BULB_COUNT * 3);
+  const treeBulbHaloCol = new Float32Array(TREE_BULB_COUNT * 3);
+  const treeBulbMeta = [];
+  const tmpColor = new THREE.Color();
+
+  // 물리적 3D 반짝이 전구 구슬(가까이서 볼 때 입체감) + 가산 블렌딩 코어 & 글로우 후광
+  const physicalBulbGeo = new THREE.SphereGeometry(0.115, 8, 8);
+  const physicalBulbMatCache = {};
+  const spiralCount = 5;
+  for (let i = 0; i < TREE_BULB_COUNT; i++) {
+    const spiralIdx = i % spiralCount;
+    const perSpiral = Math.floor(TREE_BULB_COUNT / spiralCount);
+    const step = Math.floor(i / spiralCount);
+    const frac = step / Math.max(1, perSpiral - 1);
+    // 아래쪽 넓은 가지에 전구를 더 풍성하게 분포 (제곱근 곡선)
+    const u = 0.142 + (1 - Math.sqrt(1 - frac * 0.985)) * 0.752;
+    const angle = (spiralIdx / spiralCount) * Math.PI * 2 + frac * Math.PI * 6.4 + (Math.sin(i * 12.9898) * 0.18);
+    const rad = getTreeRadiusAt(u) + 0.08 + Math.sin(i * 78.233) * 0.06;
+    const bx = Math.cos(angle) * rad;
+    const by = TREE_BASE_Y + u * TREE_HEIGHT + Math.cos(i * 39.425) * 0.09;
+    const bz = Math.sin(angle) * rad;
+
+    treeBulbPos[i * 3] = bx;
+    treeBulbPos[i * 3 + 1] = by;
+    treeBulbPos[i * 3 + 2] = bz;
+
+    const hex = treeLightColors[i % treeLightColors.length];
+    tmpColor.setHex(hex);
+    treeBulbBaseCol[i * 3] = tmpColor.r;
+    treeBulbBaseCol[i * 3 + 1] = tmpColor.g;
+    treeBulbBaseCol[i * 3 + 2] = tmpColor.b;
+    treeBulbCoreCol[i * 3] = tmpColor.r;
+    treeBulbCoreCol[i * 3 + 1] = tmpColor.g;
+    treeBulbCoreCol[i * 3 + 2] = tmpColor.b;
+    treeBulbHaloCol[i * 3] = tmpColor.r;
+    treeBulbHaloCol[i * 3 + 1] = tmpColor.g;
+    treeBulbHaloCol[i * 3 + 2] = tmpColor.b;
+
+    treeBulbMeta.push({
+      phase: (i * 0.73) % (Math.PI * 2),
+      speed: 2.2 + (i % 7) * 0.45,
+      sparkle: (i % 5 === 0)
+    });
+
+    // 6개마다 입체 3D 발광 전구 배치 (총 ~56개)
+    if (i % 6 === 0) {
+      if (!physicalBulbMatCache[hex]) {
+        physicalBulbMatCache[hex] = new THREE.MeshBasicMaterial({ color: hex });
+      }
+      const bulbMesh = new THREE.Mesh(physicalBulbGeo, physicalBulbMatCache[hex]);
+      bulbMesh.position.set(bx, by, bz);
+      scene.add(bulbMesh);
+    }
+  }
+
+  const bulbCoreTex = createRadialGlowTexture(0.32, 0.62);
+  const bulbHaloTex = createRadialGlowTexture(0.14, 0.42);
+
+  const treeCoreGeo = new THREE.BufferGeometry();
+  treeCoreGeo.setAttribute('position', new THREE.BufferAttribute(treeBulbPos, 3));
+  treeCoreGeo.setAttribute('color', new THREE.BufferAttribute(treeBulbCoreCol, 3));
+  const treeCorePoints = new THREE.Points(
+    treeCoreGeo,
+    new THREE.PointsMaterial({
+      size: 0.56,
+      map: bulbCoreTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.98,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true
+    })
+  );
+  scene.add(treeCorePoints);
+
+  const treeHaloGeo = new THREE.BufferGeometry();
+  treeHaloGeo.setAttribute('position', new THREE.BufferAttribute(treeBulbPos, 3));
+  treeHaloGeo.setAttribute('color', new THREE.BufferAttribute(treeBulbHaloCol, 3));
+  const treeHaloPoints = new THREE.Points(
+    treeHaloGeo,
+    new THREE.PointsMaterial({
+      size: 1.85,
+      map: bulbHaloTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true
+    })
+  );
+  scene.add(treeHaloPoints);
+
+  // 트리 꼭대기 찬란한 크리스마스 별빛 플레어 + 후광
+  const starY = TREE_BASE_Y + TREE_HEIGHT * 0.945;
+  const starFlareMat = new THREE.SpriteMaterial({
+    map: createStarburstTexture(),
+    color: 0xffe89e,
+    transparent: true,
+    opacity: 0.96,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const starFlare = new THREE.Sprite(starFlareMat);
+  starFlare.position.set(0, starY, 0);
+  starFlare.scale.set(5.4, 5.4, 1);
+  scene.add(starFlare);
+
+  const starAuraMat = new THREE.SpriteMaterial({
+    map: bulbHaloTex,
+    color: 0xffc857,
+    transparent: true,
+    opacity: 0.58,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const starAura = new THREE.Sprite(starAuraMat);
+  starAura.position.set(0, starY, 0);
+  starAura.scale.set(7.6, 7.6, 1);
+  scene.add(starAura);
+
+  // 트리 주변 광장을 따뜻하게 감싸는 3단 크리스마스 조명 + 바닥 황금빛 풀
+  const treeGlowLow = new THREE.PointLight(0xffbe55, 3.4, 24.0, 1.65);
+  treeGlowLow.position.set(0, 3.6, 0);
+  const treeGlowMid = new THREE.PointLight(0xffcf6e, 2.6, 20.0, 1.65);
+  treeGlowMid.position.set(0, 8.2, 0);
+  const treeGlowTop = new THREE.PointLight(0xffe699, 2.2, 16.0, 1.65);
+  treeGlowTop.position.set(0, starY, 0);
+  scene.add(treeGlowLow, treeGlowMid, treeGlowTop);
+
+  const treeFloorGlow = new THREE.Mesh(
+    new THREE.CircleGeometry(11.5, 48),
+    new THREE.MeshBasicMaterial({
+      map: bulbHaloTex,
+      color: 0xffb84d,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  treeFloorGlow.rotation.x = -Math.PI / 2;
+  treeFloorGlow.position.y = 0.082;
+  scene.add(treeFloorGlow);
+
+  addCircleCollider(0, 0, 2.05);
+  // 중앙 초대형 트리(높이 14.8m) 원뿔 실루엣을 4단 원기둥 가림 감지 볼륨으로 매핑
+  addCamCyl(0, 0, 2.05, 0.0, 2.25, mainTreeHolder);
+  addCamCyl(0, 0, 4.25, 2.2, 5.8, mainTreeHolder);
+  addCamCyl(0, 0, 3.25, 5.8, 9.7, mainTreeHolder);
+  addCamCyl(0, 0, 2.15, 9.7, 13.5, mainTreeHolder);
+
+  // 트리 주변 선물 14개: present-a-cube / present-b-round 풍성하게 교차 배치
   const giftUrls = ['./models/present-a-cube.glb', './models/present-b-round.glb'];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + 0.15;
-    const rad = 2.35 + (i % 2) * 0.55;
-    const h = 0.82 + (i % 3) * 0.14;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + 0.15;
+    const rad = 2.65 + (i % 3) * 0.45;
+    const h = 0.85 + (i % 3) * 0.18;
     placeModel(giftUrls[i % 2], h, Math.cos(a) * rad, 0.22, Math.sin(a) * rad, a + i * 1.3);
   }
 
+  // =========================================================
+  // 7-1. 중앙 트리 둘레를 빙글빙글 도는 미니 크리스마스 기차 & 원형 레일
+  // =========================================================
+  const TRAIN_TRACK_R = 5.35;
+  const TRAIN_RAIL_Y = 0.064;
+  const TRAIN_SCALE = 1.65;
+  const trainTrackGroup = new THREE.Group();
+  scene.add(trainTrackGroup);
+
+  // 원형 궤도 레일 54칸을 접선 방향으로 촘촘히 배치 (연속 원형 선로)
+  const RAIL_COUNT = 54;
+  for (let i = 0; i < RAIL_COUNT; i++) {
+    const a = (i / RAIL_COUNT) * Math.PI * 2;
+    addRawPart(
+      trainTrackGroup,
+      './models/trainset-rail-detailed-straight.glb',
+      1.38,
+      Math.cos(a) * TRAIN_TRACK_R,
+      TRAIN_RAIL_Y,
+      Math.sin(a) * TRAIN_TRACK_R,
+      -a - Math.PI / 2,
+      { castShadow: false }
+    );
+  }
+
+  // 5량 크리스마스 기차 편성 (기관차 + 탄수차 + 선물 적재 화차 + 통나무 화차 + 객차)
+  const trainCarSpecs = [
+    { url: './models/train-locomotive.glb', arcBehind: 0.0, isLoco: true },
+    { url: './models/train-tender.glb', arcBehind: 0.92 },
+    { url: './models/train-wagon-flat.glb', arcBehind: 1.94, hasGifts: true },
+    { url: './models/train-wagon-logs.glb', arcBehind: 3.16 },
+    { url: './models/train-wagon.glb', arcBehind: 4.42 }
+  ];
+  const trainCars = [];
+  const trainSteams = [];
+  const trainSteamGeo = new THREE.SphereGeometry(0.11, 8, 8);
+  let trainAngle = 0.7;
+  let trainSteamTimer = 0;
+
+  trainCarSpecs.forEach((spec) => {
+    const carHolder = new THREE.Group();
+    scene.add(carHolder);
+    addRawPart(carHolder, spec.url, TRAIN_SCALE, 0, 0, 0, 0);
+
+    if (spec.isLoco) {
+      // 기관차 따뜻한 황금빛 전조등 + 헤드라이트 글로우
+      const headLight = new THREE.PointLight(0xffd479, 2.0, 7.5, 2.0);
+      headLight.position.set(0.68, 0.36, 0);
+      const headGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: bulbHaloTex,
+          color: 0xffe699,
+          transparent: true,
+          opacity: 0.9,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      headGlow.position.set(0.58, 0.34, 0);
+      headGlow.scale.set(0.75, 0.75, 1);
+      carHolder.add(headLight, headGlow);
+    }
+
+    if (spec.hasGifts) {
+      // 화차 위에 아기자기한 선물 상자 2개 싣기
+      loadModel('./models/present-a-cube.glb', 0.36).then((g1) => {
+        if (!g1) return;
+        g1.position.set(0.18, 0.27, 0);
+        g1.rotation.y = 0.4;
+        carHolder.add(g1);
+      });
+      loadModel('./models/present-b-round.glb', 0.32).then((g2) => {
+        if (!g2) return;
+        g2.position.set(-0.22, 0.27, 0);
+        g2.rotation.y = -0.5;
+        carHolder.add(g2);
+      });
+    }
+
+    trainCars.push({ holder: carHolder, arcBehind: spec.arcBehind, isLoco: !!spec.isLoco });
+  });
+
+  function spawnTrainSteam(worldX, worldY, worldZ) {
+    const st = new THREE.Mesh(
+      trainSteamGeo,
+      mat(0xf8fbff, { transparent: true, opacity: 0.72, roughness: 1.0 })
+    );
+    st.position.set(worldX, worldY, worldZ);
+    scene.add(st);
+    trainSteams.push({ mesh: st, life: 1.35, vy: 0.95 + Math.random() * 0.3 });
+  }
+
+  // 모닥불 (기차 레일 반경 5.35m 바깥쪽으로 여유 있게 배치)
   const fireGroup = new THREE.Group();
-  fireGroup.position.set(5.6, 0, 2.4);
+  fireGroup.position.set(6.8, 0, 2.7);
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2;
     const st = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), stoneBaseMat);
@@ -594,107 +1146,514 @@ try {
   fireLight.position.set(0, 1.2, 0);
   fireGroup.add(flame, fireLight);
   scene.add(fireGroup);
-  addCircleCollider(5.6, 2.4, 0.95);
+  addCircleCollider(6.8, 2.7, 0.76);
 
   // =========================================================
-  // 8. Kenney 모듈형 통나무 오두막 6채 (광장 둘레에 오밀조밀)
-  //   cabin-wall / cabin-window-a / cabin-doorway / cabin-corner-logs(모서리)
-  //   + cabin-roof-snow-chimney / cabin-roof-snow(양쪽 경사) + cabin-fence
-  //   모듈 1칸 = 2.2m → 외벽 폭 5.1m, 처마 포함 5.8m × 3.1m, 용마루 약 5.1m
+  // 8. 후빌(Whoville) 다층 동화 크리스마스 마을 16채
+  //    · Kenney Fantasy Town (2~3층 발코니·뾰족 첨탑·박공 상점·L자 코티지)
+  //    · Kenney Holiday Cabin (다락창 눈지붕·뾰족 눈지붕·현관 처마·리스)
+  //    · 내곽 9채(사이사이 넓은 골목길) + 외곽 7채(2겹 동화 스카이라인)
   // =========================================================
   const chimneyPositions = [];
+  const FT = './models/fantasy-town/';
+  const HL = './models/';
 
-  // 창문 안쪽(유리 바로 뒤)에 덧대는 따뜻한 호박빛 발광 면
-  const windowGlowMat = new THREE.MeshBasicMaterial({ color: 0xffbb3c });
+  const windowGlowMat = new THREE.MeshBasicMaterial({ color: 0xffc84a, side: THREE.DoubleSide });
   const windowGlowGeo = new THREE.PlaneGeometry(0.86, 0.86);
-  function addWindowGlow(parent, x, y, z, rotY) {
+  const ftWinGlowGeo = new THREE.PlaneGeometry(0.56, 0.56);
+
+  function addWindowGlow(parent, x, y, z, rotY, sx, sy) {
     const glow = new THREE.Mesh(windowGlowGeo, windowGlowMat);
     glow.position.set(x, y, z);
     glow.rotation.y = rotY || 0;
+    if (sx || sy) glow.scale.set(sx || 1, sy || 1, 1);
     parent.add(glow);
     return glow;
   }
 
-  function addKenneyCabin(x, z, rotY) {
-    const S = 2.2;
+  // Fantasy Town 1×1 셀 외벽 배치 헬퍼 (원본 외벽 전면은 -X 방향, X∈[0.4, 0.5])
+  // dir: 'S'(+Z 앞), 'N'(-Z 뒤), 'W'(-X 왼), 'E'(+X 오른)
+  function addFtWall(parent, S, file, cx, cy, cz, dir, glow) {
+    let dx = 0, dz = 0, rot = 0, gx = 0, gz = 0, grot = 0;
+    if (dir === 'S') { dz = 0.9; rot = Math.PI / 2; gz = 0.41; grot = 0; }
+    else if (dir === 'N') { dz = -0.9; rot = -Math.PI / 2; gz = -0.41; grot = Math.PI; }
+    else if (dir === 'W') { dx = -0.9; rot = 0; gx = -0.41; grot = -Math.PI / 2; }
+    else if (dir === 'E') { dx = 0.9; rot = Math.PI; gx = 0.41; grot = Math.PI / 2; }
+    addRawPart(parent, FT + file, S, (cx + dx) * S, cy * S, (cz + dz) * S, rot);
+    if (glow) {
+      const m = new THREE.Mesh(ftWinGlowGeo, windowGlowMat);
+      m.scale.setScalar(S);
+      m.position.set((cx + gx) * S, (cy + 0.54) * S, (cz + gz) * S);
+      m.rotation.y = grot;
+      parent.add(m);
+    }
+  }
+
+  // Fantasy Town 지붕 위에 눈이 소복이 쌓인 동화 겨울 포인트 (경량 스노우 캡)
+  function addSnowRoofCap(parent, x, y, z, rx, ry, rz) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), roofSnowMat);
+    cap.scale.set(rx, ry, rz);
+    cap.position.set(x, y, z);
+    parent.add(cap);
+  }
+
+  // 지붕 삼각형 박공 끝단(뚫린 옆면)을 벽체·목조 들보·다락 창문으로 빈틈없이 마감
+  const ftPlasterMat = mat(0xd8ccb8, { roughness: 0.9 });
+  const ftBeamMat = mat(0x5b3d28, { roughness: 0.86 });
+  const cabinGableMat = mat(0x9b6b43, { map: woodTex, roughness: 0.88 });
+  const gableGeoCache = {};
+
+  function getTriangleGableGeo(w, h, depth) {
+    const key = w.toFixed(3) + '_' + h.toFixed(3) + '_' + depth.toFixed(3);
+    if (gableGeoCache[key]) return gableGeoCache[key];
+    const shape = new THREE.Shape();
+    shape.moveTo(-w / 2, 0);
+    shape.lineTo(w / 2, 0);
+    shape.lineTo(0, h);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false });
+    geo.translate(0, 0, -depth / 2);
+    gableGeoCache[key] = geo;
+    return geo;
+  }
+
+  function addGableEnd(parent, w, h, x, y, z, rotY, style, withAtticWin) {
+    const grp = new THREE.Group();
+    grp.position.set(x, y, z);
+    grp.rotation.y = rotY || 0;
+    const depth = 0.16;
+    const fillMat = style === 'cabin' ? cabinGableMat : ftPlasterMat;
+    const tri = new THREE.Mesh(getTriangleGableGeo(w, h, depth), fillMat);
+    tri.castShadow = true;
+    tri.receiveShadow = true;
+    grp.add(tri);
+
+    if (style !== 'cabin') {
+      const hBeam = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.12, depth + 0.04), ftBeamMat);
+      hBeam.position.set(0, 0.06, 0);
+      const vBeam = new THREE.Mesh(new THREE.BoxGeometry(0.11, h * 0.9, depth + 0.03), ftBeamMat);
+      vBeam.position.set(0, h * 0.45, 0);
+      grp.add(hBeam, vBeam);
+    }
+
+    if (withAtticWin) {
+      const r = Math.min(w, h) * 0.17;
+      const frame = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.22, 8, 18), ftBeamMat);
+      frame.position.set(0, h * 0.42, depth / 2 + 0.02);
+      const pane = new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 16), windowGlowMat);
+      pane.position.set(0, h * 0.42, depth / 2 + 0.015);
+      grp.add(frame, pane);
+    }
+    parent.add(grp);
+    return grp;
+  }
+
+  // 건물 굴뚝 월드 좌표 등록 헬퍼
+  function registerChimney(houseX, houseZ, rotY, localX, localY, localZ) {
+    const ch = new THREE.Vector3(localX, localY, localZ);
+    ch.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+    ch.add(new THREE.Vector3(houseX, 0, houseZ));
+    chimneyPositions.push(ch);
+  }
+
+  // 회전된 로컬 오프셋으로 분할 충돌체 등록 (골목길 모서리 걸림 방지)
+  function addLocalCollider(houseX, houseZ, rotY, localX, localZ, radius) {
+    const v = new THREE.Vector3(localX, 0, localZ);
+    v.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+    addCircleCollider(houseX + v.x, houseZ + v.z, radius);
+  }
+
+  // 집 앞 아기자기한 사탕지팡이·리스·양말 포인트 헬퍼
+  function addPorchHolidayTrim(parent, x, y, z, candyPair, withStocking) {
+    if (candyPair) {
+      loadModel(HL + 'candy-cane-red.glb', 1.15).then((m) => {
+        if (!m) return;
+        m.position.set(x - 0.58, 0, z);
+        m.rotation.set(0, 0.25, 0.14);
+        parent.add(m);
+      });
+      loadModel(HL + 'candy-cane-green.glb', 1.15).then((m) => {
+        if (!m) return;
+        m.position.set(x + 0.58, 0, z);
+        m.rotation.set(0, -0.25, -0.14);
+        parent.add(m);
+      });
+    }
+    if (withStocking) {
+      loadModel(HL + 'sock-red-cane.glb', 0.65).then((m) => {
+        if (!m) return;
+        m.position.set(x, y, z);
+        parent.add(m);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------
+  // 아키타입 1: 후빌 뾰족 첨탑 2층 하우스 (발코니 + 첨탑 지붕 + 박공 지붕)
+  // ---------------------------------------------------------
+  function buildSpireTownhouse(x, z, rotY, opts) {
+    opts = opts || {};
+    const S = opts.scale || 2.15;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+
+    const banner = opts.banner === 'green' ? 'banner-green.glb' : 'banner-red.glb';
+    // 1층 (2×1): 왼쪽 아치문+차양, 오른쪽 셔터창
+    addFtWall(g, S, 'wall-door.glb', -0.5, 0, 0, 'S', false);
+    addFtWall(g, S, 'overhang.glb', -0.5, 0, 0, 'S', false);
+    addFtWall(g, S, 'wall-window-shutters.glb', 0.5, 0, 0, 'S', true);
+    addFtWall(g, S, 'wall.glb', -0.5, 0, 0, 'N', false);
+    addFtWall(g, S, 'wall-window-stone.glb', 0.5, 0, 0, 'N', true);
+    addFtWall(g, S, 'wall-window-shutters.glb', -0.5, 0, 0, 'W', true);
+    addFtWall(g, S, 'wall-detail-horizontal.glb', 0.5, 0, 0, 'E', false);
+
+    // 2층 (2×1): 왼쪽 반목조 둥근창+발코니, 오른쪽 반목조 격자창+배너
+    addFtWall(g, S, 'wall-wood-window-round.glb', -0.5, 1, 0, 'S', true);
+    addFtWall(g, S, 'balcony-wall-fence.glb', -0.5, 1, 0.38, 'S', false);
+    addFtWall(g, S, 'wall-wood-window-glass.glb', 0.5, 1, 0, 'S', true);
+    addFtWall(g, S, banner, 0.5, 1, 0.04, 'S', false);
+    addFtWall(g, S, 'wall-wood-detail-cross.glb', -0.5, 1, 0, 'N', false);
+    addFtWall(g, S, 'wall-wood-detail-diagonal.glb', 0.5, 1, 0, 'N', false);
+    addFtWall(g, S, 'wall-wood-window-shutters.glb', -0.5, 1, 0, 'W', true);
+    addFtWall(g, S, 'wall-wood-window-round.glb', 0.5, 1, 0, 'E', true);
+
+    // 지붕: 왼쪽 높은 뾰족 첨탑 + 오른쪽 박공 지붕 (앞·뒤 삼각형 끝단 완벽 마감)
+    addRawPart(g, FT + 'roof-high-point.glb', S, -0.5 * S, 2 * S, 0, 0);
+    addRawPart(g, FT + 'roof-high-gable.glb', S, 0.5 * S, 2 * S, 0, Math.PI / 2);
+    addGableEnd(g, 1.04 * S, 1.08 * S, 0.5 * S, 2 * S, 0.46 * S, 0, 'ft', true);
+    addGableEnd(g, 1.04 * S, 1.08 * S, 0.5 * S, 2 * S, -0.46 * S, Math.PI, 'ft', false);
+    // 옆면 굴뚝 + 꼭대기
+    addFtWall(g, S, 'chimney.glb', 0.5, 1, 0, 'E', false);
+    addFtWall(g, S, 'chimney-top.glb', 0.5, 2, 0, 'E', false);
+    // 눈 덮인 첨탑 끝 방울 & 처마 전구 줄
+    addSnowRoofCap(g, -0.5 * S, 3.05 * S, 0, 0.16 * S, 0.14 * S, 0.16 * S);
+    addSnowRoofCap(g, 0.5 * S, 3.06 * S, 0, 0.14 * S, 0.1 * S, 0.52 * S);
+    addStringLights(g, -1.05 * S, 2.02 * S, 0.58 * S, 1.05 * S, 2.02 * S, 0.58 * S, 9);
+
+    loadModel(HL + 'wreath-decorated.glb', 0.62).then((w) => {
+      if (!w) return;
+      w.position.set(-0.5 * S, 0.85 * S, 0.56 * S);
+      g.add(w);
+    });
+    if (opts.candy) addPorchHolidayTrim(g, -0.5 * S, 0.9 * S, 0.82 * S, true, false);
+
+    if (opts.withLight) {
+      const pl = new THREE.PointLight(0xffb44c, 1.4, 7.2, 2.0);
+      pl.position.set(-0.3 * S, 1.45 * S, 1.05 * S);
+      g.add(pl);
+    }
+
+    registerChimney(x, z, rotY, 1.15 * S, 2.85 * S, 0);
+    addLocalCollider(x, z, rotY, -0.45 * S, 0, 0.68 * S);
+    addLocalCollider(x, z, rotY, 0.45 * S, 0, 0.68 * S);
+    addLocalCamBox(x, z, rotY, 0, 0, 1.02 * S, 0.56 * S, 0, 3.15 * S, g);
+    return g;
+  }
+
+  // ---------------------------------------------------------
+  // 아키타입 2: 동화풍 2층 박공 상점 / 베이커리 (차양 + 배너 + 쌍박공)
+  // ---------------------------------------------------------
+  function buildGableShop(x, z, rotY, opts) {
+    opts = opts || {};
+    const S = opts.scale || 2.15;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+
+    const banner = opts.banner === 'green' ? 'banner-green.glb' : 'banner-red.glb';
+    // 1층 목조 상점 전면 + 양쪽 차양
+    addFtWall(g, S, 'wall-wood-door.glb', -0.5, 0, 0, 'S', false);
+    addFtWall(g, S, 'overhang.glb', -0.5, 0, 0, 'S', false);
+    addFtWall(g, S, 'wall-wood-window-shutters.glb', 0.5, 0, 0, 'S', true);
+    addFtWall(g, S, 'overhang.glb', 0.5, 0, 0, 'S', false);
+    addFtWall(g, S, 'wall-wood.glb', -0.5, 0, 0, 'N', false);
+    addFtWall(g, S, 'wall-wood-window-glass.glb', 0.5, 0, 0, 'N', true);
+    addFtWall(g, S, 'wall-wood-window-shutters.glb', -0.5, 0, 0, 'W', true);
+    addFtWall(g, S, 'wall-wood-detail-cross.glb', 0.5, 0, 0, 'E', false);
+
+    // 2층 회반죽+반목조 창문 & 배너
+    addFtWall(g, S, 'wall-window-round.glb', -0.5, 1, 0, 'S', true);
+    addFtWall(g, S, 'wall-window-shutters.glb', 0.5, 1, 0, 'S', true);
+    addFtWall(g, S, banner, -0.5, 1, 0.04, 'S', false);
+    addFtWall(g, S, 'wall-detail-cross.glb', -0.5, 1, 0, 'N', false);
+    addFtWall(g, S, 'wall-detail-diagonal.glb', 0.5, 1, 0, 'N', false);
+    addFtWall(g, S, 'wall-window-round.glb', -0.5, 1, 0, 'W', true);
+    addFtWall(g, S, 'wall-detail-cross.glb', 0.5, 1, 0, 'E', false);
+
+    // 지붕: 앞면으로 길게 이어진 높은 박공 지붕 (양옆 삼각형 박공 끝단 완벽 마감) + 굴뚝
+    addRawPart(g, FT + 'roof-high-gable.glb', S, -0.5 * S, 2 * S, 0, 0);
+    addRawPart(g, FT + 'roof-high-gable.glb', S, 0.5 * S, 2 * S, 0, 0);
+    addGableEnd(g, 1.04 * S, 1.08 * S, -0.96 * S, 2 * S, 0, -Math.PI / 2, 'ft', true);
+    addGableEnd(g, 1.04 * S, 1.08 * S, 0.96 * S, 2 * S, 0, Math.PI / 2, 'ft', true);
+    addFtWall(g, S, 'chimney.glb', -0.5, 1, 0, 'W', false);
+    addFtWall(g, S, 'chimney-top.glb', -0.5, 2, 0, 'W', false);
+    addSnowRoofCap(g, 0, 3.07 * S, 0, 1.05 * S, 0.12 * S, 0.16 * S);
+    addStringLights(g, -1.08 * S, 2.02 * S, 0.58 * S, 1.08 * S, 2.02 * S, 0.58 * S, 10);
+
+    addPorchHolidayTrim(g, -0.5 * S, 0.85 * S, 0.8 * S, !!opts.candy, true);
+    if (opts.withLight) {
+      const pl = new THREE.PointLight(0xffb44c, 1.45, 7.5, 2.0);
+      pl.position.set(0, 1.45 * S, 1.1 * S);
+      g.add(pl);
+    }
+
+    registerChimney(x, z, rotY, -1.15 * S, 2.85 * S, 0);
+    addLocalCollider(x, z, rotY, -0.45 * S, 0, 0.68 * S);
+    addLocalCollider(x, z, rotY, 0.45 * S, 0, 0.68 * S);
+    addLocalCamBox(x, z, rotY, 0, 0, 1.02 * S, 0.56 * S, 0, 3.15 * S, g);
+    return g;
+  }
+
+  // ---------------------------------------------------------
+  // 아키타입 3: 아기자기 L자형 2층 코티지 (비대칭 2층 본채 + 1층 앞날개)
+  // ---------------------------------------------------------
+  function buildLShapeCottage(x, z, rotY, opts) {
+    opts = opts || {};
+    const S = opts.scale || 2.05;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+
+    const bz = -0.35;
+    const fz = 0.65;
+    // 본채 1층 (2×1, z = bz): 오른쪽 현관(L자 안마당 쪽), 왼쪽은 앞날개와 연결
+    addFtWall(g, S, 'wall-door.glb', 0.5, 0, bz, 'S', false);
+    addFtWall(g, S, 'overhang.glb', 0.5, 0, bz, 'S', false);
+    addFtWall(g, S, 'wall-window-shutters.glb', -0.5, 0, bz, 'N', true);
+    addFtWall(g, S, 'wall.glb', 0.5, 0, bz, 'N', false);
+    addFtWall(g, S, 'wall-detail-cross.glb', -0.5, 0, bz, 'W', false);
+    addFtWall(g, S, 'wall-window-shutters.glb', 0.5, 0, bz, 'E', true);
+
+    // 앞날개 1층 (1×1, x = -0.5, z = fz): 광장으로 툭 튀어나온 포근한 창문 방
+    addFtWall(g, S, 'wall-wood-window-shutters.glb', -0.5, 0, fz, 'S', true);
+    addFtWall(g, S, 'wall-wood-window-round.glb', -0.5, 0, fz, 'W', true);
+    addFtWall(g, S, 'wall-wood-window-glass.glb', -0.5, 0, fz, 'E', true);
+    addRawPart(g, FT + 'roof-high-gable.glb', S, -0.5 * S, 1 * S, fz * S, Math.PI / 2);
+    addGableEnd(g, 1.04 * S, 1.08 * S, -0.5 * S, 1 * S, (fz + 0.46) * S, 0, 'ft', true);
+    addGableEnd(g, 1.04 * S, 1.08 * S, -0.5 * S, 1 * S, (fz - 0.46) * S, Math.PI, 'ft', false);
+    addSnowRoofCap(g, -0.5 * S, 2.06 * S, fz * S, 0.14 * S, 0.1 * S, 0.5 * S);
+
+    // 본채 2층 (2×1, z = bz): 발코니 + 둥근창 + 첨탑 + 박공
+    addFtWall(g, S, 'wall-wood-window-round.glb', -0.5, 1, bz, 'S', true);
+    addFtWall(g, S, 'wall-wood-window-shutters.glb', 0.5, 1, bz, 'S', true);
+    addFtWall(g, S, 'balcony-wall-fence.glb', 0.5, 1, bz + 0.38, 'S', false);
+    addFtWall(g, S, 'wall-wood-detail-cross.glb', -0.5, 1, bz, 'N', false);
+    addFtWall(g, S, 'wall-wood-detail-diagonal.glb', 0.5, 1, bz, 'N', false);
+    addFtWall(g, S, 'wall-wood-window-round.glb', -0.5, 1, bz, 'W', true);
+    addFtWall(g, S, 'wall-wood-window-glass.glb', 0.5, 1, bz, 'E', true);
+
+    addRawPart(g, FT + 'roof-high-gable.glb', S, -0.5 * S, 2 * S, bz * S, 0);
+    addGableEnd(g, 1.04 * S, 1.08 * S, -0.96 * S, 2 * S, bz * S, -Math.PI / 2, 'ft', true);
+    addGableEnd(g, 1.04 * S, 1.08 * S, -0.02 * S, 2 * S, bz * S, Math.PI / 2, 'ft', false);
+    addRawPart(g, FT + 'roof-high-point.glb', S, 0.5 * S, 2 * S, bz * S, 0);
+    addFtWall(g, S, 'chimney.glb', 0.5, 1, bz, 'E', false);
+    addFtWall(g, S, 'chimney-top.glb', 0.5, 2, bz, 'E', false);
+    addSnowRoofCap(g, 0.5 * S, 3.05 * S, bz * S, 0.15 * S, 0.14 * S, 0.15 * S);
+
+    addStringLights(g, -1.02 * S, 1.04 * S, (fz + 0.55) * S, 0.02 * S, 1.04 * S, (fz + 0.55) * S, 6);
+    addStringLights(g, -0.05 * S, 2.02 * S, (bz + 0.58) * S, 1.05 * S, 2.02 * S, (bz + 0.58) * S, 6);
+
+    if (opts.withLight) {
+      const pl = new THREE.PointLight(0xffb44c, 1.35, 7.2, 2.0);
+      pl.position.set(0.45 * S, 1.35 * S, (bz + 1.05) * S);
+      g.add(pl);
+    }
+
+    registerChimney(x, z, rotY, 1.15 * S, 2.85 * S, bz * S);
+    addLocalCollider(x, z, rotY, -0.45 * S, 0.1 * S, 0.85 * S);
+    addLocalCollider(x, z, rotY, 0.48 * S, bz * S, 0.66 * S);
+    addLocalCamBox(x, z, rotY, 0, bz * S, 1.02 * S, 0.55 * S, 0, 3.12 * S, g);
+    addLocalCamBox(x, z, rotY, -0.5 * S, fz * S, 0.54 * S, 0.54 * S, 0, 2.15 * S, g);
+    return g;
+  }
+
+  // ---------------------------------------------------------
+  // 아키타입 4: 업그레이드 눈 덮인 다락창 통나무 오두막 (Holiday Cabin 풀파츠)
+  // ---------------------------------------------------------
+  function buildDormerCabin(x, z, rotY, opts) {
+    opts = opts || {};
+    const S = opts.scale || 2.15;
     const cabin = new THREE.Group();
     cabin.position.set(x, 0, z);
     cabin.rotation.y = rotY;
     scene.add(cabin);
 
-    const WALL = 1.0, ROOF = 1.478, FENCE = 0.4;
-    const cw = './models/cabin-wall.glb';
-    const win = './models/cabin-window-a.glb';
-    const door = './models/cabin-doorway.glb';
-    const corner = './models/cabin-corner-logs.glb';
-
-    // 벽·창·문·모서리 파츠는 '칸 중심 + 회전'으로 놓으면 경계가 정확히 맞물림
-    // 앞면(z+): 왼쪽 창 + 오른쪽 문
-    addKitPart(cabin, win, WALL, S, -0.5 * S, 0, 0, 0);
-    addKitPart(cabin, door, WALL, S, 0.5 * S, 0, 0, 0);
+    // 앞면(z+): 왼쪽 대형 격자창 + 오른쪽 처마 현관문
+    addRawPart(cabin, HL + 'cabin-window-large.glb', S, -0.5 * S, 0, 0, 0);
+    addRawPart(cabin, HL + 'cabin-overhang-doorway.glb', S, 0.5 * S, 0, 0, 0);
     // 뒷면(z-)
-    addKitPart(cabin, cw, WALL, S, -0.5 * S, 0, 0, Math.PI);
-    addKitPart(cabin, cw, WALL, S, 0.5 * S, 0, 0, Math.PI);
-    // 왼쪽 옆면(x-) · 오른쪽 옆면(x+, 창 하나 더)
-    addKitPart(cabin, cw, WALL, S, -0.5 * S, 0, 0, -Math.PI / 2);
-    addKitPart(cabin, win, WALL, S, 0.5 * S, 0, 0, Math.PI / 2);
-    // 네 모서리 통나무 기둥
-    addKitPart(cabin, corner, WALL, S, -0.5 * S, 0, 0, 0);
-    addKitPart(cabin, corner, WALL, S, 0.5 * S, 0, 0, Math.PI / 2);
-    addKitPart(cabin, corner, WALL, S, 0.5 * S, 0, 0, Math.PI);
-    addKitPart(cabin, corner, WALL, S, -0.5 * S, 0, 0, -Math.PI / 2);
-    // 지붕: 오른쪽 경사(굴뚝 포함) + 왼쪽 경사(대칭, 굴뚝 없음)
-    addKitPart(cabin, './models/cabin-roof-snow-chimney.glb', ROOF, S, 0.5 * S, 1.0 * S, 0, 0);
-    addKitPart(cabin, './models/cabin-roof-snow.glb', ROOF, S, -0.5 * S, 1.0 * S, 0, Math.PI);
+    addRawPart(cabin, HL + 'cabin-wall.glb', S, -0.5 * S, 0, 0, Math.PI);
+    addRawPart(cabin, HL + 'cabin-window-b.glb', S, 0.5 * S, 0, 0, Math.PI);
+    // 옆면(x-, x+)
+    addRawPart(cabin, HL + 'cabin-wall-wreath.glb', S, -0.5 * S, 0, 0, -Math.PI / 2);
+    addRawPart(cabin, HL + 'cabin-window-c.glb', S, 0.5 * S, 0, 0, Math.PI / 2);
+    // 모서리 통나무 기둥 4개
+    addRawPart(cabin, HL + 'cabin-corner-logs.glb', S, -0.5 * S, 0, 0, 0);
+    addRawPart(cabin, HL + 'cabin-corner-logs.glb', S, 0.5 * S, 0, 0, Math.PI / 2);
+    addRawPart(cabin, HL + 'cabin-corner-logs.glb', S, 0.5 * S, 0, 0, Math.PI);
+    addRawPart(cabin, HL + 'cabin-corner-logs.glb', S, -0.5 * S, 0, 0, -Math.PI / 2);
+    // 지붕: 오른쪽 굴뚝 눈지붕 + 왼쪽 눈지붕 + 돌출 다락창 + 앞뒤 삼각형 박공 마감
+    addRawPart(cabin, HL + 'cabin-roof-snow-chimney.glb', S, 0.5 * S, 1.0 * S, 0, 0);
+    addRawPart(cabin, HL + 'cabin-roof-snow.glb', S, -0.5 * S, 1.0 * S, 0, Math.PI);
+    addRawPart(cabin, HL + 'cabin-roof-snow-dormer.glb', S, -0.5 * S, 1.02 * S, 0, -Math.PI / 2);
+    addGableEnd(cabin, 2.04 * S, 1.24 * S, 0, 1.0 * S, 0.48 * S, 0, 'cabin', true);
+    addGableEnd(cabin, 2.04 * S, 1.24 * S, 0, 1.0 * S, -0.48 * S, Math.PI, 'cabin', false);
 
-    // 창문 안쪽 따뜻한 발광 면: 앞면 왼쪽 창 + 오른쪽 옆면 창
-    // (cabin-window-a 유리면은 모듈 local z=0.3 → 바로 앞 0.305에 덧댐, 창틀·덧문은 그 앞에 그대로 보임)
-    addWindowGlow(cabin, -0.5 * S, 0.6 * S, 0.305 * S, 0);
-    addWindowGlow(cabin, 0.5 * S + 0.305 * S, 0.6 * S, 0, Math.PI / 2);
+    addWindowGlow(cabin, -0.5 * S, 0.56 * S, 0.42 * S, 0, 1.1, 0.9);
+    addWindowGlow(cabin, 0.5 * S + 0.42 * S, 0.56 * S, 0, Math.PI / 2, 0.85, 0.85);
+    addWindowGlow(cabin, -0.92 * S, 1.44 * S, 0, -Math.PI / 2, 0.52, 0.52);
 
-    // 문 위 아기자기한 크리스마스 리스
-    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.08, 10, 22), mat(0x1e6b3f, { roughness: 0.7 }));
-    wreath.position.set(0.5 * S, 0.64 * S, 0.71 * S);
-    const bow = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(0xdc2626));
-    bow.scale.set(1.5, 0.7, 0.5);
-    bow.position.set(0.5 * S, 0.52 * S, 0.72 * S);
-    cabin.add(wreath, bow);
-
-    // 앞마당 울타리 2칸 (가운데 문 앞 통로는 비워 둠)
-    [-1.65, 1.65].forEach((fx) => {
-      const holder = new THREE.Group();
-      holder.position.set(fx, 0.05, 1.35 * S);
-      cabin.add(holder);
-      // cabin-fence 원본은 x -1.1..0, z 0.85..1.05 에 있어 중심으로 보정
-      const fScale = 1.64;
-      addKitPart(holder, './models/cabin-fence.glb', FENCE, fScale, 0.55 * fScale, 0, -0.95 * fScale, 0);
+    loadModel(HL + 'wreath-decorated.glb', 0.6).then((w) => {
+      if (!w) return;
+      w.position.set(0.5 * S, 0.84 * S, 0.72 * S);
+      cabin.add(w);
     });
+    addPorchHolidayTrim(cabin, 0.5 * S, 0.78 * S, 0.92 * S, true, true);
+    addStringLights(cabin, -1.12 * S, 1.04 * S, 0.72 * S, 1.12 * S, 1.04 * S, 0.72 * S, 9);
 
-    // 처마 밑 전구 줄 + 따뜻한 문가 조명
-    addStringLights(cabin, -1.15 * S, 2.1, 0.72 * S, 1.15 * S, 2.1, 0.72 * S, 9);
-    const warmGlow = new THREE.PointLight(0xffa73b, 1.45, 6.8, 2.0);
-    warmGlow.position.set(0.5 * S, 1.8, 1.2 * S);
-    cabin.add(warmGlow);
+    if (opts.withLight) {
+      const warmGlow = new THREE.PointLight(0xffb042, 1.45, 7.2, 2.0);
+      warmGlow.position.set(0.5 * S, 1.0 * S, 1.18 * S);
+      cabin.add(warmGlow);
+    }
 
-    // 굴뚝 연기 위치 (오른쪽 지붕 타일 위 굴뚝 꼭대기)
-    const chLocal = new THREE.Vector3(0.72 * S, 5.2, 0);
-    chLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
-    chLocal.add(new THREE.Vector3(x, 0, z));
-    chimneyPositions.push(chLocal);
-
-    addCircleCollider(x, z, 3.0);
+    registerChimney(x, z, rotY, 0.68 * S, 2.38 * S, 0);
+    addLocalCollider(x, z, rotY, -0.45 * S, 0, 0.72 * S);
+    addLocalCollider(x, z, rotY, 0.45 * S, 0, 0.72 * S);
+    addLocalCamBox(x, z, rotY, 0, 0, 1.05 * S, 0.58 * S, 0, 2.35 * S, cabin);
+    return cabin;
   }
 
-  // 광장 둘레 반지름 15.2~15.4m에 6채를 60° 간격으로 오밀조밀 배치 (모두 중앙을 바라봄)
-  const cabinDefs = [
-    [-13.0, -8.1],
-    [-15.0, 2.6],
-    [-9.5, 12.1],
-    [9.5, 12.1],
-    [15.0, 2.6],
-    [13.0, -8.1]
+  // ---------------------------------------------------------
+  // 아키타입 5: 뾰족 눈지붕 원탑 동화 오두막 (아담한 1×1 코너 포인트)
+  // ---------------------------------------------------------
+  function buildPointedHut(x, z, rotY, opts) {
+    opts = opts || {};
+    const S = opts.scale || 2.45;
+    const hut = new THREE.Group();
+    hut.position.set(x, 0, z);
+    hut.rotation.y = rotY;
+    scene.add(hut);
+
+    addRawPart(hut, HL + 'cabin-overhang-doorway.glb', S, 0, 0, 0, 0);
+    addRawPart(hut, HL + 'cabin-window-b.glb', S, 0, 0, 0, Math.PI / 2);
+    addRawPart(hut, HL + 'cabin-window-c.glb', S, 0, 0, 0, -Math.PI / 2);
+    addRawPart(hut, HL + 'cabin-wall-wreath.glb', S, 0, 0, 0, Math.PI);
+    addRawPart(hut, HL + 'cabin-corner-logs.glb', S, 0, 0, 0, 0);
+    addRawPart(hut, HL + 'cabin-corner-logs.glb', S, 0, 0, 0, Math.PI / 2);
+    addRawPart(hut, HL + 'cabin-corner-logs.glb', S, 0, 0, 0, Math.PI);
+    addRawPart(hut, HL + 'cabin-corner-logs.glb', S, 0, 0, 0, -Math.PI / 2);
+    addRawPart(hut, HL + 'cabin-roof-snow-point.glb', S, 0, 1.0 * S, 0, 0);
+    addGableEnd(hut, 1.06 * S, 1.34 * S, 0, 1.0 * S, 0.48 * S, 0, 'cabin', true);
+    addGableEnd(hut, 1.06 * S, 1.34 * S, 0, 1.0 * S, -0.48 * S, Math.PI, 'cabin', false);
+
+    addWindowGlow(hut, 0.42 * S, 0.56 * S, 0, Math.PI / 2, 0.8, 0.8);
+    addWindowGlow(hut, -0.42 * S, 0.56 * S, 0, -Math.PI / 2, 0.8, 0.8);
+    addStringLights(hut, -0.68 * S, 1.04 * S, 0.74 * S, 0.68 * S, 1.04 * S, 0.74 * S, 7);
+    addPorchHolidayTrim(hut, 0, 0.82 * S, 0.9 * S, !!opts.candy, false);
+
+    if (opts.withLight) {
+      const pl = new THREE.PointLight(0xffb042, 1.35, 6.8, 2.0);
+      pl.position.set(0, 0.95 * S, 1.15 * S);
+      hut.add(pl);
+    }
+
+    addCircleCollider(x, z, 0.74 * S);
+    addLocalCamBox(x, z, rotY, 0, 0, 0.56 * S, 0.56 * S, 0, 2.4 * S, hut);
+    return hut;
+  }
+
+  // ---------------------------------------------------------
+  // 아키타입 6: 후빌 외곽 3층 종탑/첨탑 하우스 (2겹 스카이라인 전용)
+  // ---------------------------------------------------------
+  function buildSkylineSpire(x, z, rotY, opts) {
+    opts = opts || {};
+    const S = opts.scale || 2.2;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+
+    const banner = opts.banner === 'green' ? 'banner-green.glb' : 'banner-red.glb';
+    // 1층: 2×1 (왼쪽 3층 타워 기단 + 오른쪽 2층 옆채)
+    addFtWall(g, S, 'wall-door.glb', -0.5, 0, 0, 'S', false);
+    addFtWall(g, S, 'wall-window-shutters.glb', 0.5, 0, 0, 'S', true);
+    addFtWall(g, S, 'wall.glb', -0.5, 0, 0, 'N', false);
+    addFtWall(g, S, 'wall.glb', 0.5, 0, 0, 'N', false);
+    addFtWall(g, S, 'wall-detail-horizontal.glb', -0.5, 0, 0, 'W', false);
+    addFtWall(g, S, 'wall-detail-horizontal.glb', 0.5, 0, 0, 'E', false);
+
+    // 2층: 왼쪽 반목조 창+배너, 오른쪽 반목조 창 + 박공 지붕
+    addFtWall(g, S, 'wall-wood-window-shutters.glb', -0.5, 1, 0, 'S', true);
+    addFtWall(g, S, banner, -0.5, 1, 0.04, 'S', false);
+    addFtWall(g, S, 'wall-wood-window-round.glb', 0.5, 1, 0, 'S', true);
+    addFtWall(g, S, 'wall-wood.glb', -0.5, 1, 0, 'N', false);
+    addFtWall(g, S, 'wall-wood.glb', 0.5, 1, 0, 'N', false);
+    addFtWall(g, S, 'wall-wood-window-shutters.glb', -0.5, 1, 0, 'W', true);
+    addFtWall(g, S, 'wall-wood-detail-cross.glb', 0.5, 1, 0, 'E', false);
+    addRawPart(g, FT + 'roof-high-gable.glb', S, 0.5 * S, 2 * S, 0, 0);
+    addGableEnd(g, 1.04 * S, 1.08 * S, 0.96 * S, 2 * S, 0, Math.PI / 2, 'ft', true);
+    addGableEnd(g, 1.04 * S, 1.08 * S, 0.02 * S, 2 * S, 0, -Math.PI / 2, 'ft', false);
+    addSnowRoofCap(g, 0.5 * S, 3.06 * S, 0, 0.52 * S, 0.1 * S, 0.14 * S);
+
+    // 3층 종탑 (왼쪽 1×1): 사방 둥근창 + 발코니 + 높게 솟은 뾰족 첨탑!
+    addFtWall(g, S, 'wall-window-round.glb', -0.5, 2, 0, 'S', true);
+    addFtWall(g, S, 'balcony-wall-fence.glb', -0.5, 2, 0.36, 'S', false);
+    addFtWall(g, S, 'wall-window-round.glb', -0.5, 2, 0, 'N', true);
+    addFtWall(g, S, 'wall-window-round.glb', -0.5, 2, 0, 'W', true);
+    addFtWall(g, S, 'wall-window-round.glb', -0.5, 2, 0, 'E', true);
+    addRawPart(g, FT + 'roof-high-point.glb', S, -0.5 * S, 3 * S, 0, 0);
+    addSnowRoofCap(g, -0.5 * S, 4.05 * S, 0, 0.17 * S, 0.15 * S, 0.17 * S);
+    addFtWall(g, S, 'chimney.glb', 0.5, 1, 0, 'E', false);
+    addFtWall(g, S, 'chimney-top.glb', 0.5, 2, 0, 'E', false);
+    addStringLights(g, -1.05 * S, 3.02 * S, 0.58 * S, 0.05 * S, 3.02 * S, 0.58 * S, 7);
+
+    registerChimney(x, z, rotY, 1.15 * S, 2.85 * S, 0);
+    addLocalCollider(x, z, rotY, -0.45 * S, 0, 0.68 * S);
+    addLocalCollider(x, z, rotY, 0.45 * S, 0, 0.68 * S);
+    addLocalCamBox(x, z, rotY, 0, 0, 1.02 * S, 0.56 * S, 0, 3.15 * S, g);
+    addLocalCamBox(x, z, rotY, -0.5 * S, 0, 0.54 * S, 0.54 * S, 2.0 * S, 4.15 * S, g);
+    return g;
+  }
+
+  // ---------------------------------------------------------
+  // 다층 불규칙 후빌 마을 배치: 내곽 9채 (넓은 골목 확보) + 외곽 7채 (2겹 스카이라인)
+  // ---------------------------------------------------------
+  const villageLayout = [
+    // [1겹 내곽 — 탐험 가능한 앞줄 9채, 집 사이 최소 3.5~5m 골목길 확보]
+    { type: 'spireTownhouse', x: -14.6, z: -7.2, yawOff: 0.09, scale: 2.15, banner: 'red', candy: true, withLight: true },
+    { type: 'gableShop',      x: -16.2, z:  1.2, yawOff: -0.07, scale: 2.2, banner: 'green', candy: true, withLight: true },
+    { type: 'lShapeCottage',  x: -13.8, z:  9.6, yawOff: 0.11, scale: 2.02, withLight: true },
+    { type: 'pointedHut',     x:  -7.2, z: 14.2, yawOff: -0.14, scale: 2.4, candy: true, withLight: true },
+    { type: 'dormerCabin',    x:   7.4, z: 14.0, yawOff: 0.12, scale: 2.12, withLight: true },
+    { type: 'gableShop',      x:  14.2, z:  8.8, yawOff: -0.09, scale: 2.12, banner: 'red', candy: true, withLight: true },
+    { type: 'lShapeCottage',  x:  16.0, z:  0.2, yawOff: 0.08, scale: 2.1, withLight: true },
+    { type: 'spireTownhouse', x:  14.6, z: -7.8, yawOff: -0.1, scale: 2.12, banner: 'green', candy: true, withLight: true },
+    { type: 'pointedHut',     x:   1.4, z: -15.8, yawOff: 0.06, scale: 2.45, candy: true, withLight: true },
+
+    // [2겹 외곽 — 골목 틈새 뒤에서 솟아오르는 동화 스카이라인 7채]
+    { type: 'skylineSpire',   x: -21.8, z: -3.6, yawOff: -0.08, scale: 2.25, banner: 'red' },
+    { type: 'dormerCabin',    x: -20.6, z:  7.2, yawOff: 0.12, scale: 2.25 },
+    { type: 'skylineSpire',   x: -12.8, z: 19.2, yawOff: -0.1, scale: 2.2, banner: 'green' },
+    { type: 'spireTownhouse', x:  13.2, z: 18.8, yawOff: 0.1, scale: 2.25, banner: 'red' },
+    { type: 'skylineSpire',   x:  22.0, z:  5.8, yawOff: 0.07, scale: 2.28, banner: 'green' },
+    { type: 'gableShop',      x:  20.8, z: -5.4, yawOff: -0.11, scale: 2.22, banner: 'red' },
+    { type: 'skylineSpire',   x: -10.8, z: -19.6, yawOff: 0.14, scale: 2.3, banner: 'red' }
   ];
-  cabinDefs.forEach((d) => addKenneyCabin(d[0], d[1], Math.atan2(-d[0], -d[1])));
+
+  villageLayout.forEach((h) => {
+    const rotY = Math.atan2(-h.x, -h.z) + (h.yawOff || 0);
+    if (h.type === 'spireTownhouse') buildSpireTownhouse(h.x, h.z, rotY, h);
+    else if (h.type === 'gableShop') buildGableShop(h.x, h.z, rotY, h);
+    else if (h.type === 'lShapeCottage') buildLShapeCottage(h.x, h.z, rotY, h);
+    else if (h.type === 'dormerCabin') buildDormerCabin(h.x, h.z, rotY, h);
+    else if (h.type === 'pointedHut') buildPointedHut(h.x, h.z, rotY, h);
+    else if (h.type === 'skylineSpire') buildSkylineSpire(h.x, h.z, rotY, h);
+  });
 
   const smokes = [];
   let smokeTimer = 0;
@@ -719,14 +1678,15 @@ try {
   gameZone.rotation.y = GAME_ZONE_ROT;
   scene.add(gameZone);
 
-  // 아치 기둥 2개의 충돌체 (회전 반영)
+  // 아치 기둥 2개의 충돌체 (회전 반영) + 카메라 시야 가림 방지 볼륨
   [-3.6, 3.6].forEach((px) => {
     addCircleCollider(
       GAME_ZONE_X + px * Math.cos(GAME_ZONE_ROT),
       GAME_ZONE_Z - px * Math.sin(GAME_ZONE_ROT),
-      0.45
+      0.32
     );
   });
+  addCamBox(GAME_ZONE_X, GAME_ZONE_Z, GAME_ZONE_ROT, 3.9, 0.45, 0, 5.95, gameZone);
 
   const archPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 4.4, 12), fenceWoodMat);
   archPostL.position.set(-3.6, 2.2, 0); archPostL.castShadow = true;
@@ -766,53 +1726,67 @@ try {
   // 1) 광장 링 가로등 6개 (따뜻한 PointLight + 바닥 빛 풀 유지)
   [[-4.9, -4.9], [4.9, -4.9], [-4.9, 8.6], [4.9, 8.6], [-3.2, 12.6], [3.2, 12.6]].forEach((p) => addLamp(p[0], p[1]));
 
-  // 2) 눈사람 2종
-  placeModel('./models/snowman-hat.glb', 1.65, -3.4, 0.06, 2.6, 0.35);
-  addCircleCollider(-3.4, 2.6, 0.55);
-  placeModel('./models/snowman.glb', 1.45, 2.4, 0.06, 5.6, -0.3);
-  addCircleCollider(2.4, 5.6, 0.55);
+  // 2) 눈사람 2종 (분수대·기차 레일과 겹치지 않는 탁 트인 광장 자리에 배치)
+  placeModel('./models/snowman-hat.glb', 1.65, -6.8, 0.06, -1.6, 0.85);
+  addCircleCollider(-6.8, -1.6, 0.4);
+  placeModel('./models/snowman.glb', 1.45, 3.1, 0.06, 6.4, -0.3);
+  addCircleCollider(3.1, 6.4, 0.4);
 
-  // 3) 눈더미 (외곽 가장자리)
-  addSnowMound(-14.3, 11.2, 1.9, 0.58, 1.7);
-  addSnowMound(14.3, 10.8, 2.1, 0.62, 1.8);
-  addSnowMound(-16.4, -5.9, 1.8, 0.55, 2.0);
+  // 3) 눈더미 (마을 외곽 가장자리)
+  addSnowMound(-18.2, 14.5, 2.1, 0.62, 1.8);
+  addSnowMound(18.5, 14.0, 2.2, 0.65, 1.9);
+  addSnowMound(-19.4, -9.8, 1.9, 0.58, 2.1);
 
-  // 4) 주변 눈 덮인 나무들 (tree-snow-a / tree-snow-b) — 반지름 12~18m 둘레
+  // 4) 주변 눈 덮인 나무들 (건물·골목길과 겹치지 않게 마을 안팎에 자연스럽게 배치)
   const snowTreeDefs = [
     [-12.2, -2.2, 4.6, './models/tree-snow-a.glb', 0.4],
     [12.2, -2.4, 4.3, './models/tree-snow-b.glb', 1.1],
-    [-12.3, 8.0, 4.1, './models/tree-snow-a.glb', 2.0],
-    [12.3, 7.8, 4.5, './models/tree-snow-b.glb', 0.8],
+    [-18.2, 13.8, 4.8, './models/tree-snow-a.glb', 2.0],
+    [18.6, 13.4, 5.0, './models/tree-snow-b.glb', 0.8],
     [4.9, -12.6, 4.8, './models/tree-snow-a.glb', 0.2],
     [-11.5, -12.8, 4.2, './models/tree-snow-b.glb', 1.5],
-    [1.2, -16.0, 4.9, './models/tree-snow-a.glb', 2.6],
-    [-4.8, 17.0, 4.4, './models/tree-snow-b.glb', 0.5],
-    [4.8, 17.0, 4.7, './models/tree-snow-a.glb', 1.8]
+    [4.8, -20.4, 5.2, './models/tree-snow-a.glb', 2.6],
+    [-4.8, 17.5, 4.4, './models/tree-snow-b.glb', 0.5],
+    [4.8, 17.5, 4.7, './models/tree-snow-a.glb', 1.8],
+    [-18.8, -13.6, 5.1, './models/tree-snow-a.glb', 0.9],
+    [18.8, -14.2, 5.3, './models/tree-snow-b.glb', 2.2],
+    [-25.5, 1.5, 5.6, './models/tree-snow-a.glb', 1.2],
+    [25.5, 0.8, 5.4, './models/tree-snow-b.glb', 0.3]
   ];
   snowTreeDefs.forEach((t) => {
     const onPlaza = Math.hypot(t[0], t[1]) <= 13.5;
-    placeModel(t[3], t[2], t[0], onPlaza ? 0.06 : 0, t[1], t[4]);
-    addCircleCollider(t[0], t[1], 0.85);
+    const holder = placeModel(t[3], t[2], t[0], onPlaza ? 0.06 : 0, t[1], t[4]);
+    addCircleCollider(t[0], t[1], 0.55);
+    addCamCyl(t[0], t[1], 0.55, 0, t[2] * 0.26, holder);
+    addCamCyl(t[0], t[1], t[2] * 0.27, t[2] * 0.22, t[2] * 0.65, holder);
+    addCamCyl(t[0], t[1], t[2] * 0.16, t[2] * 0.62, t[2] * 0.92, holder);
   });
 
   // 5) 시장 가판대 3개 (광장 안쪽 링, 정면이 중앙을 향하도록)
   [[8.3, -5.8], [-8.4, -5.6], [8.4, 6.6]].forEach((s) => {
-    placeModel('./models/fantasy-town/stall-red.glb', 2.2, s[0], 0.06, s[1], Math.atan2(-s[0], -s[1]));
-    addCircleCollider(s[0], s[1], 1.15);
+    const rot = Math.atan2(-s[0], -s[1]);
+    const holder = placeModel('./models/fantasy-town/stall-red.glb', 2.2, s[0], 0.06, s[1], rot);
+    addCircleCollider(s[0], s[1], 0.9);
+    addCamBox(s[0], s[1], rot, 1.05, 0.85, 0, 2.35, holder);
   });
 
-  // 6) 원형 분수대 (서쪽 쉼터)
+  // 6) 원형 분수대 (서쪽 쉼터 — 실제 돌 테두리에 맞춘 정확한 충돌 반경)
   placeModel('./models/fantasy-town/fountain-round.glb', 0.6, -7.2, 0.06, 4.6, 0);
-  addCircleCollider(-7.2, 4.6, 2.15);
+  addCircleCollider(-7.2, 4.6, 2.0);
 
-  // 7) 벤치 3개: 분수대 쪽 2개, 모닥불 쪽 1개 (정면이 대상을 바라보게)
+  // 7) 벤치 3개: 분수대·모닥불 사이에 2m 이상 넉넉한 통로를 두고 슬림 2점 충돌체 적용
   [
-    [-4.4, 6.6, -7.2, 4.6],
-    [-10.4, 2.6, -7.2, 4.6],
-    [7.8, 3.8, 5.6, 2.4]
+    [-3.6, 7.4, -7.2, 4.6],
+    [-11.1, 2.3, -7.2, 4.6],
+    [9.7, 4.2, 6.8, 2.7]
   ].forEach((b) => {
-    placeModel('./models/bench.glb', 1.02, b[0], 0.06, b[1], Math.atan2(b[2] - b[0], b[3] - b[1]));
-    addCircleCollider(b[0], b[1], 0.8);
+    const rot = Math.atan2(b[2] - b[0], b[3] - b[1]);
+    placeModel('./models/bench.glb', 1.02, b[0], 0.06, b[1], rot);
+    // 벤치의 얇은 직사각형 실루엣에 맞춘 양끝 2점 충돌체 (앞뒤 좁은 길도 막힘없이 통과!)
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    [-0.44, 0.44].forEach((lx) => {
+      addCircleCollider(b[0] + lx * cos, b[1] - lx * sin, 0.32);
+    });
   });
 
   // 8) 광장 링 남쪽 입구 울타리 아크 (산책로 양옆, 길은 비움)
@@ -828,9 +1802,48 @@ try {
 
   // 9) 남쪽 광장 입구: 순록과 썰매
   placeModel('./models/reindeer.glb', 1.95, -2.9, 0.06, 11.0, 0.72);
-  addCircleCollider(-2.9, 11.0, 0.7);
+  addCircleCollider(-2.9, 11.0, 0.5);
   placeModel('./models/sled.glb', 0.62, 2.9, 0.06, 11.1, -0.3);
-  addCircleCollider(2.9, 11.1, 0.75);
+  addCircleCollider(2.9, 11.1, 0.55);
+
+  // 9-1) 후빌 아기자기 크리스마스 소품: 사탕지팡이 길 + 호두까기 경비병 + 진저브레드 남매
+  // 남쪽 입구 사탕지팡이 가로수길 (빨강·초록 교차, 살짝 안쪽으로 기울인 아치 느낌)
+  [13.8, 16.0, 18.2, 20.4].forEach((cz, idx) => {
+    const leftUrl = idx % 2 === 0 ? './models/candy-cane-red.glb' : './models/candy-cane-green.glb';
+    const rightUrl = idx % 2 === 0 ? './models/candy-cane-green.glb' : './models/candy-cane-red.glb';
+    placeModel(leftUrl, 1.65, -2.55, 0.04, cz, 0.25, (m) => { m.rotation.z = -0.14; });
+    placeModel(rightUrl, 1.65, 2.55, 0.04, cz, -0.25, (m) => { m.rotation.z = 0.14; });
+  });
+
+  // 호두까기 인형 경비병 (광장 남쪽 입구 2체 + GAME ZONE 양옆 2체 + 동쪽 장난감 가게 앞 2체)
+  const nutcrackerDefs = [
+    [-2.45, 12.2, 0.18],
+    [2.45, 12.2, -0.18],
+    [-9.1, -10.5, 0.3],
+    [-1.9, -12.8, 0.3],
+    [11.4, 7.6, -1.95],
+    [12.4, 5.7, -2.1]
+  ];
+  nutcrackerDefs.forEach((n) => {
+    const onPlaza = Math.hypot(n[0], n[1]) <= 13.5;
+    placeModel('./models/nutcracker.glb', 1.78, n[0], onPlaza ? 0.06 : 0.0, n[1], n[2]);
+    addCircleCollider(n[0], n[1], 0.26);
+  });
+
+  // 진저브레드 남매 포토존 (중앙 트리 남쪽 + 서쪽 베이커리 앞 + 눈사람 옆)
+  const gingerbreadDefs = [
+    { url: './models/gingerbread-man.glb',   x: -2.1, z: 6.9, rot: 0.28, h: 1.18 },
+    { url: './models/gingerbread-woman.glb', x: -1.1, z: 7.2, rot: -0.2, h: 1.14 },
+    { url: './models/gingerbread-man.glb',   x: -12.6, z: 0.3, rot: 1.4, h: 1.22 },
+    { url: './models/gingerbread-woman.glb', x: -12.4, z: 1.5, rot: 1.75, h: 1.16 },
+    { url: './models/gingerbread-man.glb',   x: 4.0, z: 6.1, rot: -0.5, h: 1.12 },
+    { url: './models/gingerbread-woman.glb', x: 5.0, z: 11.4, rot: -0.65, h: 1.15 }
+  ];
+  gingerbreadDefs.forEach((gb) => {
+    const onPlaza = Math.hypot(gb.x, gb.z) <= 13.5;
+    placeModel(gb.url, gb.h, gb.x, onPlaza ? 0.06 : 0.0, gb.z, gb.rot);
+    addCircleCollider(gb.x, gb.z, 0.24);
+  });
 
   // 10) 랜드마크 풍차 (북동쪽 외곽): 동화풍 타워 + Kenney windmill.glb 날개
   let windmillSpinner = null;
@@ -884,6 +1897,7 @@ try {
     g.add(wl);
 
     addCircleCollider(wx, wz, 2.4);
+    addCamCyl(wx, wz, 2.15, 0, 7.45, g);
   }
   buildWindmill(8.3, -13.4);
 
@@ -940,7 +1954,7 @@ try {
   // =========================================================
   // 11. 둥글둥글 귀여운 플레이어 캐릭터 (팔다리 스윙 모션)
   // =========================================================
-  const player = { x: 0, z: 9.5, r: 0.46, angle: Math.PI, bob: 0 };
+  const player = { x: 0, z: 9.5, r: 0.3, angle: Math.PI, bob: 0 };
   const playerGroup = new THREE.Group();
 
   const eyeGeo = new THREE.SphereGeometry(0.036, 8, 8);
@@ -1179,7 +2193,7 @@ try {
   scene.add(playerGroup);
 
   // =========================================================
-  // 12. 입력 & 멀미 없는 안정형 카메라 (백뷰 / 쿼터뷰 전환)
+  // 12. 입력 & 고정 거리 쿼터뷰 카메라 (줌인/아웃·자동 회전 없음, 멀미 제로)
   // =========================================================
   const keys = {};
   const joyZone = document.getElementById('joy-zone');
@@ -1189,19 +2203,14 @@ try {
 
   let camYaw = 0.0;
   let targetCamYaw = 0.0;
-  let camPitch = 0.32;       // 라디안 (음수면 위를 올려다봄, 양수면 아래를 내려다봄)
-  let targetCamPitch = 0.32;
+  let camPitch = 0.62;
+  let targetCamPitch = 0.62;
 
-  const camPresets = {
-    back: { dist: 9.6, pitch: 0.32, lookY: 1.35, label: '시점: 백뷰' },
-    quarter: { dist: 14.5, pitch: 0.64, lookY: 1.0, label: '시점: 쿼터뷰' }
-  };
-  let currentCamMode = 'back';
-  let curCamDist = camPresets.back.dist;
-  let curLookY = camPresets.back.lookY;
-
-  let autoCamEnabled = false; // 기본 OFF로 멀미 완벽 차단!
-  let manualCamPause = 0;
+  const QUARTER_CAM_DIST = 13.4; // 고정 거리 (자동 줌인/줌아웃 완전 제거)
+  const QUARTER_LOOK_Y = 1.25;
+  const MIN_CAM_PITCH = -0.36;   // 바닥에 바짝 붙어 트리 전경·하늘을 올려다보는 로우앵글 뷰
+  const MAX_CAM_PITCH = 1.48;    // 광장 전체를 내려다보는 하늘 뷰 (~85도)
+  const GROUND_PITCH = -0.07;    // 카메라가 눈밭 바로 위(y≈0.31m)에 닿는 기준 각도
 
   function normalizeAngle(a) {
     while (a > Math.PI) a -= Math.PI * 2;
@@ -1262,29 +2271,8 @@ try {
   window.addEventListener('pointerup', endJoy);
   window.addEventListener('pointercancel', endJoy);
 
-  const btnCamMode = document.getElementById('btn-cam-mode');
-  btnCamMode.addEventListener('click', () => {
-    currentCamMode = currentCamMode === 'back' ? 'quarter' : 'back';
-    btnCamMode.textContent = camPresets[currentCamMode].label;
-    targetCamPitch = camPresets[currentCamMode].pitch;
-  });
-
-  const btnAutoCam = document.getElementById('btn-auto-cam');
-  btnAutoCam.addEventListener('click', () => {
-    autoCamEnabled = !autoCamEnabled;
-    if (autoCamEnabled) {
-      btnAutoCam.textContent = '자동 회전 ON';
-      btnAutoCam.classList.remove('text-slate-300');
-      btnAutoCam.classList.add('text-amber-300');
-      manualCamPause = 0;
-    } else {
-      btnAutoCam.textContent = '자동 회전 OFF';
-      btnAutoCam.classList.remove('text-amber-300');
-      btnAutoCam.classList.add('text-slate-300');
-    }
-  });
-
   canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
     orbitActive = true; orbitId = e.pointerId; lastOrbitX = e.clientX; lastOrbitY = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -1293,10 +2281,9 @@ try {
     if (e.pointerType === 'mouse' && e.buttons === 0) { orbitActive = false; orbitId = null; return; }
     if (e.pointerId !== orbitId) return;
     targetCamYaw -= (e.clientX - lastOrbitX) * 0.0055;
-    targetCamPitch = Math.max(-0.38, Math.min(1.18, targetCamPitch + (e.clientY - lastOrbitY) * 0.0045));
+    targetCamPitch = Math.max(MIN_CAM_PITCH, Math.min(MAX_CAM_PITCH, targetCamPitch + (e.clientY - lastOrbitY) * 0.0058));
     lastOrbitX = e.clientX;
     lastOrbitY = e.clientY;
-    manualCamPause = 2.0;
   });
   function endOrbit(e) {
     if (!e || e.pointerId === undefined || e.pointerId === orbitId) {
@@ -1310,11 +2297,9 @@ try {
 
   document.getElementById('btn-cam-left').addEventListener('click', () => {
     targetCamYaw += Math.PI / 4;
-    manualCamPause = 2.0;
   });
   document.getElementById('btn-cam-right').addEventListener('click', () => {
     targetCamYaw -= Math.PI / 4;
-    manualCamPause = 2.0;
   });
 
   // =========================================================
@@ -1359,18 +2344,74 @@ try {
         if (s.life <= 0) { scene.remove(s.mesh); smokes.splice(i, 1); }
       }
 
-      // 전구 & 모닥불 & 화살표
+      // 전구 & 초대형 트리 반짝임 & 모닥불 & 화살표
+      const tSec = now * 0.001;
+      const coreColAttr = treeCoreGeo.attributes.color;
+      const haloColAttr = treeHaloGeo.attributes.color;
+      for (let i = 0; i < TREE_BULB_COUNT; i++) {
+        const m = treeBulbMeta[i];
+        const wave = 0.72 + 0.28 * Math.sin(tSec * m.speed + m.phase);
+        const glint = m.sparkle ? Math.pow(Math.max(0, Math.sin(tSec * 3.8 + m.phase * 1.9)), 6) * 0.55 : 0;
+        const boost = Math.min(1.45, wave + glint);
+        const br = treeBulbBaseCol[i * 3];
+        const bg = treeBulbBaseCol[i * 3 + 1];
+        const bb = treeBulbBaseCol[i * 3 + 2];
+        coreColAttr.array[i * 3] = Math.min(1, br * boost + glint * 0.35);
+        coreColAttr.array[i * 3 + 1] = Math.min(1, bg * boost + glint * 0.35);
+        coreColAttr.array[i * 3 + 2] = Math.min(1, bb * boost + glint * 0.3);
+        const hBoost = 0.68 + 0.36 * wave + glint * 0.45;
+        haloColAttr.array[i * 3] = Math.min(1, br * hBoost);
+        haloColAttr.array[i * 3 + 1] = Math.min(1, bg * hBoost);
+        haloColAttr.array[i * 3 + 2] = Math.min(1, bb * hBoost);
+      }
+      coreColAttr.needsUpdate = true;
+      haloColAttr.needsUpdate = true;
+
+      const starPulse = 1 + Math.sin(tSec * 2.4) * 0.1;
+      starFlare.scale.set(5.4 * starPulse, 5.4 * starPulse, 1);
+      starAura.scale.set(7.6 * (1 + Math.sin(tSec * 1.8) * 0.08), 7.6 * (1 + Math.sin(tSec * 1.8) * 0.08), 1);
+      treeGlowLow.intensity = 3.25 + Math.sin(tSec * 2.1) * 0.25;
+      treeGlowMid.intensity = 2.5 + Math.sin(tSec * 2.6 + 1.1) * 0.22;
+
+      // 미니 크리스마스 기차 순환 주행 & 하얀 증기 연기
+      trainAngle += dt * 0.28;
+      for (let i = 0; i < trainCars.length; i++) {
+        const car = trainCars[i];
+        const a = trainAngle - car.arcBehind / TRAIN_TRACK_R;
+        const tx = Math.cos(a) * TRAIN_TRACK_R;
+        const tz = Math.sin(a) * TRAIN_TRACK_R;
+        car.holder.position.set(tx, TRAIN_RAIL_Y + 0.04, tz);
+        car.holder.rotation.y = -a - Math.PI / 2;
+        if (car.isLoco) {
+          trainSteamTimer += dt;
+          if (trainSteamTimer > 0.19) {
+            trainSteamTimer = 0;
+            const fwdX = -Math.sin(a);
+            const fwdZ = Math.cos(a);
+            spawnTrainSteam(tx + fwdX * 0.34, TRAIN_RAIL_Y + 0.78, tz + fwdZ * 0.34);
+          }
+        }
+      }
+      for (let i = trainSteams.length - 1; i >= 0; i--) {
+        const st = trainSteams[i];
+        st.life -= dt;
+        st.mesh.position.y += st.vy * dt;
+        const sc = 0.75 + (1.35 - st.life) * 1.45;
+        st.mesh.scale.set(sc, sc, sc);
+        st.mesh.material.opacity = Math.max(0, (st.life / 1.35) * 0.62);
+        if (st.life <= 0) { scene.remove(st.mesh); trainSteams.splice(i, 1); }
+      }
+
       blinkingLights.forEach((b) => {
-        b.mesh.material.emissiveIntensity = 0.8 + 0.85 * Math.sin(now * 0.005 + b.phase);
+        b.mesh.material.emissiveIntensity = 1.0 + 0.9 * Math.sin(now * 0.005 + b.phase);
       });
-      fireLight.intensity = 1.35 + Math.sin(now * 0.012) * 0.25;
+      fireLight.intensity = 1.45 + Math.sin(now * 0.012) * 0.25;
       flame.scale.y = 0.9 + Math.sin(now * 0.015) * 0.16;
       arrowGroup.position.y = 3.55 + Math.sin(now * 0.004) * 0.22;
       if (windmillSpinner) windmillSpinner.rotation.x += dt * 0.45; // 풍차 날개 천천히 회전
 
-      if (manualCamPause > 0) manualCamPause = Math.max(0, manualCamPause - dt);
-      if (keys['KeyQ']) { targetCamYaw += dt * 1.6; manualCamPause = 2.0; }
-      if (keys['KeyE']) { targetCamYaw -= dt * 1.6; manualCamPause = 2.0; }
+      if (keys['KeyQ']) targetCamYaw += dt * 1.6;
+      if (keys['KeyE']) targetCamYaw -= dt * 1.6;
 
       let ix = 0, iy = 0;
       if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
@@ -1401,14 +2442,6 @@ try {
 
         player.angle = Math.atan2(wx, wz);
         player.bob += dt * 13;
-
-        // 자동 회전 켰을 때도 멀미 안 나게 아주 부드럽게만 추적
-        const isPureBackward = iy > 0.55 && Math.abs(ix) < 0.35;
-        if (autoCamEnabled && !orbitActive && manualCamPause <= 0 && !isPureBackward) {
-          const behindYaw = player.angle + Math.PI;
-          const diff = normalizeAngle(behindYaw - targetCamYaw);
-          targetCamYaw += diff * Math.min(1, dt * 1.1);
-        }
       } else {
         player.bob = 0;
       }
@@ -1424,22 +2457,22 @@ try {
       playerGroup.position.set(player.x, Math.abs(Math.sin(player.bob)) * 0.08, player.z);
       playerGroup.rotation.y = player.angle;
 
-      // 카메라 프리셋 부드러운 전환 + 구면 좌표(상하/좌우) + 바닥 뚫림 방지
-      const preset = camPresets[currentCamMode];
-      curCamDist += (preset.dist - curCamDist) * Math.min(1, dt * 6);
-      curLookY += (preset.lookY - curLookY) * Math.min(1, dt * 6);
+      // 고정 거리 시점 (바닥 로우앵글 ~ 쿼터뷰 ~ 하늘 뷰) + 시야 가리는 건물·트리만 반투명화
+      camYaw += normalizeAngle(targetCamYaw - camYaw) * Math.min(1, dt * 7.5);
+      camPitch += (targetCamPitch - camPitch) * Math.min(1, dt * 7.5);
 
-      camYaw += normalizeAngle(targetCamYaw - camYaw) * Math.min(1, dt * 7);
-      camPitch += (targetCamPitch - camPitch) * Math.min(1, dt * 7);
-
-      const horizDist = Math.cos(camPitch) * curCamDist;
-      const cx = player.x + Math.sin(camYaw) * horizDist;
-      const cz = player.z + Math.cos(camYaw) * horizDist;
-      const cy = Math.max(0.45, curLookY + Math.sin(camPitch) * curCamDist);
+      const posPitch = Math.max(GROUND_PITCH, camPitch);
+      const cosPitch = Math.cos(posPitch);
+      const sinPitch = Math.sin(posPitch);
+      const cx = player.x + Math.sin(camYaw) * cosPitch * QUARTER_CAM_DIST;
+      const cz = player.z + Math.cos(camYaw) * cosPitch * QUARTER_CAM_DIST;
+      const cy = QUARTER_LOOK_Y + sinPitch * QUARTER_CAM_DIST;
+      const lookUp = camPitch < GROUND_PITCH ? (GROUND_PITCH - camPitch) * 13.5 : 0;
 
       camera.position.set(cx, cy, cz);
-      const lookTargetY = camPitch < 0 ? curLookY - camPitch * 5.0 : curLookY;
-      camera.lookAt(player.x, lookTargetY, player.z);
+      camera.lookAt(player.x, QUARTER_LOOK_Y + lookUp, player.z);
+
+      updateOccluders(player.x, QUARTER_LOOK_Y, player.z, cx, cy, cz, dt);
 
       renderer.render(scene, camera);
     } catch (loopErr) {

@@ -212,7 +212,7 @@ try {
     // 차분한 밤돌 / 슬레이트 톤 (눈·소품·오두막이 쨍하게 돋보이도록 바닥을 어둡게 누름)
     g.fillStyle = '#3e4c5e';
     g.fillRect(0, 0, 256, 256);
-    const cols = ['#475569', '#526075', '#3e4c5e', '#4c5a6e'];
+    const cols = ['#475569', '#526075', '#3e4c5e'];
     for (let row = 0; row < 8; row++) {
       const offset = (row % 2) * 16;
       for (let col = -1; col < 9; col++) {
@@ -605,7 +605,7 @@ try {
   const chimneyPositions = [];
 
   // 창문 안쪽(유리 바로 뒤)에 덧대는 따뜻한 호박빛 발광 면
-  const windowGlowMat = new THREE.MeshBasicMaterial({ color: 0xffc65a });
+  const windowGlowMat = new THREE.MeshBasicMaterial({ color: 0xffbb3c });
   const windowGlowGeo = new THREE.PlaneGeometry(0.86, 0.86);
   function addWindowGlow(parent, x, y, z, rotY) {
     const glow = new THREE.Mesh(windowGlowGeo, windowGlowMat);
@@ -1189,11 +1189,11 @@ try {
 
   let camYaw = 0.0;
   let targetCamYaw = 0.0;
-  let camPitch = 0.36;       // 라디안 (음수면 위를 올려다봄, 양수면 아래를 내려다봄)
-  let targetCamPitch = 0.36;
+  let camPitch = 0.32;       // 라디안 (음수면 위를 올려다봄, 양수면 아래를 내려다봄)
+  let targetCamPitch = 0.32;
 
   const camPresets = {
-    back: { dist: 9.4, pitch: 0.36, lookY: 1.45, label: '시점: 백뷰' },
+    back: { dist: 9.6, pitch: 0.32, lookY: 1.35, label: '시점: 백뷰' },
     quarter: { dist: 14.5, pitch: 0.64, lookY: 1.0, label: '시점: 쿼터뷰' }
   };
   let currentCamMode = 'back';

@@ -329,7 +329,7 @@
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
   import {
-    getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
   } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
   import {
     getFirestore, collection, doc, getDoc, getDocFromServer, setDoc, deleteDoc,
@@ -382,6 +382,28 @@
     };
   }
 
+  function isMobileBrowserEnv() {
+    try {
+      const ua = navigator.userAgent || '';
+      if (/Android|iPhone|iPad|iPod|Mobile|KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(ua)) return true;
+      if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+      return Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && /Android|iPhone|iPad|iPod/i.test(ua));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function shouldFallbackToRedirect(err) {
+    const code = err && err.code ? String(err.code) : '';
+    const msg = err && err.message ? String(err.message) : '';
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') return true;
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return false;
+    if (/popup-blocked|operation-not-supported-in-this-environment/i.test(msg)) return true;
+    if (code === 'auth/network-request-failed' || code === 'auth/unauthorized-domain') return false;
+    // Mobile browsers and in-app webviews sometimes reject popups with an undocumented or missing error code
+    return isMobileBrowserEnv();
+  }
+
   async function testConnection() {
     if (!db) return;
     try {
@@ -414,6 +436,18 @@
           resolve(true);
         }
       });
+
+      // Complete a pending redirect sign-in (mobile popup fallback flow)
+      getRedirectResult(auth)
+        .then(async (result) => {
+          if (result && result.user) {
+            const state = await resolveUserState(result.user);
+            emitAuth(state);
+          }
+        })
+        .catch((err) => {
+          console.warn('[dodge auth] getRedirectResult failed:', err && err.code ? err.code : err);
+        });
     });
   })();
 
@@ -428,11 +462,22 @@
       return () => authListeners.delete(cb);
     },
     async signInWithGoogle() {
-      await readyPromise;
-      const cred = await signInWithPopup(auth, googleProvider);
-      const state = await resolveUserState(cred.user);
-      emitAuth(state);
-      return state;
+      // Call signInWithPopup synchronously inside the click gesture when auth is ready
+      // (awaiting readyPromise here can lose the user gesture on mobile browsers).
+      if (!auth || !googleProvider) {
+        await readyPromise;
+      }
+      try {
+        const cred = await signInWithPopup(auth, googleProvider);
+        const state = await resolveUserState(cred.user);
+        emitAuth(state);
+        return state;
+      } catch (err) {
+        if (!shouldFallbackToRedirect(err)) throw err;
+        console.warn('[dodge auth] Popup sign-in failed; falling back to redirect:', err && err.code ? err.code : err);
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
     },
     async signOutUser() {
       await readyPromise;

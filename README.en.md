@@ -8,7 +8,7 @@ It includes 99 3D models from the
 [Kenney Fantasy Town Kit 2.0](https://kenney.nl/assets/fantasy-town-kit) — **266 Kenney `.glb` models** in total —
 and `index.html` together with the mini-game pages load them with `THREE.GLTFLoader` to build the snowy night plaza and town.
 
-- **Play (GitHub Pages):** https://doooodo.github.io/whoville-christmas-3d/?v=94c59c2
+- **Play (GitHub Pages):** https://doooodo.github.io/whoville-christmas-3d/?v=a1ab179
 - **Main file:** [`index.html`](./index.html) — runs as a single file and loads Three.js r128 and Tailwind CSS from CDN.
 - **Mini-game pages:** [`stealth.html`](./stealth.html) · [`dodge.html`](./dodge.html) · [`stack.html`](./stack.html)
 

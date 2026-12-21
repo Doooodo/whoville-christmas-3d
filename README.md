@@ -1,5 +1,7 @@
 # 후빌 크리스마스 3D 광장 & 미니게임
 
+한국어 | [English](README.en.md)
+
 브라우저에서 바로 즐기는 3D 크리스마스 광장과 3종 미니게임입니다.
 [Kenney Holiday Kit](https://kenney.nl/assets/holiday-kit)의 3D 모델 99개와
 [Kenney Fantasy Town Kit 2.0](https://kenney.nl/assets/fantasy-town-kit)의 3D 모델 167개,
@@ -81,7 +83,8 @@ npm run dev   # http://localhost:3000
 │       ├── *.glb
 │       ├── Textures/colormap.png # 판타지 타운 공용 텍스처
 │       └── LICENSE-Kenney.txt
-└── README.md
+├── README.md                     # 한국어 README
+└── README.en.md                  # English README
 ```
 
 ## `models/` 폴더 사용법

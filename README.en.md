@@ -8,7 +8,7 @@ It includes 99 3D models from the
 [Kenney Fantasy Town Kit 2.0](https://kenney.nl/assets/fantasy-town-kit) — **266 Kenney `.glb` models** in total —
 and `index.html` together with the mini-game pages load them with `THREE.GLTFLoader` to build the snowy night plaza and town.
 
-- **Play (GitHub Pages):** https://doooodo.github.io/whoville-christmas-3d/?v=a1ab179
+- **Play (GitHub Pages):** https://doooodo.github.io/whoville-christmas-3d/?v=3715db2
 - **Main file:** [`index.html`](./index.html) — runs as a single file and loads Three.js r128 and Tailwind CSS from CDN.
 - **Mini-game pages:** [`stealth.html`](./stealth.html) · [`dodge.html`](./dodge.html) · [`stack.html`](./stack.html)
 
@@ -16,10 +16,11 @@ and `index.html` together with the mini-game pages load them with `THREE.GLTFLoa
 
 - **Kenney 3D `.glb` models** — 14 storybook-style town buildings assembled from Fantasy Town Kit parts, Holiday Kit cabins and decorations, a giant tree (`tree-decorated-snow.glb`), street lanterns (`lantern.glb`), snowmen, reindeer and sleighs, gift boxes, a windmill, a fountain, market stalls, a candy-cane path, nutcrackers, and a gingerbread brother and sister
 - **3 playable characters and 4 motions** — switch instantly between **Elf → Santa → Grinch** with the `캐릭터` button at the top, and use the motion panel on the left to **wave (👋) · dance (💃) · lie down (🛌) · sit (🪑)**. Each character has its own walking animation for arms and legs, and leaves footprints in the snow.
-- **Camera — quarter view & first-person** — drag to rotate up, down, left, and right (from a low angle to a bird's-eye view from the sky), pinch or use the mouse wheel to zoom in and out, and press the `👁️ 1인칭` button at the top to switch between your character's eye level and the quarter view. Buildings and trees that block your view automatically become semi-transparent.
+- **Camera — quarter view & first-person** — drag to rotate up, down, left, and right (from a low angle to a bird's-eye view from the sky), pinch or use the mouse wheel to zoom in and out, and press the `👁️ 1인칭` button at the top to switch between your character's eye level and the quarter view. You can invert the left/right and up/down controls from `🎥 1인칭 시점 방향` in the menu, and buildings and trees that block your view automatically become semi-transparent.
 - **Mini Christmas train** — a 5-car train (locomotive · tender · gift wagon · log wagon · passenger car) circles continuously along the circular rail around the central tree, puffing white steam.
 - **Winter night atmosphere and sky events** — falling snow, starlight, warm light in the windows, chimney smoke, a bonfire, twinkling lights, and the GAME ZONE arch gate. When you lie down (🛌) or look up at the sky, the aurora, Christmas constellations, shooting stars, and Santa's sleigh appear.
-- **⛲ Wishing Fountain & 🪵 Tree Wish Board** — near the fountain, press `F` (or the on-screen guide button) to write a wish **without signing in** and launch fireworks into the sky. At the tree board next to it, browse everyone's wishes, give them a heart, or send them up into the sky again; the board and game rankings sync in real time through Firebase (Firestore). Wishes left after signing in with `🔑 로그인` (Google) can be deleted by their author.
+- **👥 Live Plaza Multiplayer & 💬 Speech-Bubble Chat** — friends who open the same link show up together in the 3D plaza in real time. Use the top `🟢 N online` button to change your plaza nickname (up to 12 characters), see who is online with their distance (m), and press `📍 Meet` to teleport right next to a friend. The `💬` button at the bottom right lets you send quick chat (👋 Hi! · 🎄 Merry Christmas! · 📸 Let's take a photo! · 🎮 Let's play! · ❤️) or type your own message (up to 36 characters) to pop a speech bubble above your character's head. It works as a guest or with Google sign-in, and your avatar, position, motion (wave · dance · lie down · sit), and speech bubble sync live through Firebase (Firestore).
+- **⛲ Wishing Fountain & 🪵 Tree Wish Board** — near the fountain, press `F` (or the on-screen guide button) to write a wish **without signing in** and launch fireworks into the sky. At the tree board next to it, browse everyone's wishes, give them a heart, or send them up into the sky again; the board, game rankings, and live plaza presence sync in real time through Firebase (Firestore). Wishes left after signing in with `🔑 로그인` (Google) can be deleted by their author.
 - **🔥 Bonfire · 🎪 Market Stalls · 💬 Plaza Friends** — at the bonfire, burn this year's worries and let them float away as golden star dust (nothing is saved anywhere); the three stalls offer **☕ Hot Chocolate** (20 seconds of speed up + golden footprints) · **🥠 Fortune Cookie** (year-end fortune) · **🎇 Sparkler** (20 seconds of mini hand fireworks). Talk to Rudolph, the Gingerbread Man, and the Nutcracker Soldier with `F`.
 - **📸 Photo Mode** — press the `📸 포토` button at the top or the `P` key to hide the UI and save the 3D screen as a PNG.
 - **🎵 Carol BGM** — the plaza and mini-games share `audio/whoville-carol.mp3`. It starts playing after your first touch or click, and you can turn it on or off from `🎵 배경 음악` in the top menu (the setting is saved); each mini-game also has its own toggle.
@@ -35,10 +36,12 @@ and `index.html` together with the mini-game pages load them with `THREE.GLTFLoa
 | Two-finger pinch / mouse wheel | Zoom in · zoom out |
 | Top `👁️ 1인칭` button | Switch between quarter view ↔ first-person view |
 | Top `캐릭터` button | Switch between Elf · Santa · Grinch |
+| Top `🟢 N online` button | Live friends list · change your plaza nickname · `📍 Meet` teleport next to a friend |
 | Left motion panel | Wave · Dance · Lie down · Sit |
 | `F` / `Space` (guide button) | Make a wish at the fountain · open the tree wish board · bonfire · market stalls · talk to NPCs · enter a portal · Hall of Fame kiosk |
+| Bottom-right `💬` button | Speech-bubble chat above your head (quick chat · up to 36 characters) |
 | Top `📸 포토` / `P` | Photo mode (hides the UI · snap and save · exit with `Esc`) |
-| Top `⚙️ 메뉴` | Google sign-in, language (한국어/English), background music toggle, photo mode, plaza guide |
+| Top `⚙️ 메뉴` | Google sign-in, language (한국어/English), background music toggle, 1st-person look inversion (X/Y), photo mode, plaza guide |
 
 ## GAME ZONE Mini-Games (3)
 
@@ -71,8 +74,8 @@ npm run dev   # http://localhost:3000
 ├── stack.html                    # Mini-game 3 · Gift Box Sky Stacking 3D
 ├── server.js                     # Express server for local testing (npm run dev)
 ├── package.json
-├── firebase-applet-config.json   # Firebase (Google sign-in · live wish board/rankings) config
-├── firebase-blueprint.json       # Firestore data model definition
+├── firebase-applet-config.json   # Firebase (Google sign-in · live wish board/rankings · plaza presence/chat) config
+├── firebase-blueprint.json       # Firestore data model definition (wishes · scores · plaza presence)
 ├── firestore.rules               # Firestore security rules
 ├── audio/
 │   └── whoville-carol.mp3        # Carol BGM shared by the plaza and mini-games

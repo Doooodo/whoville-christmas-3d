@@ -6659,7 +6659,7 @@ try {
   // 14-B2. 실시간 멀티플레이어 광장 프레즌스 (친구와 같은 광장에서 만나기!)
   // ---------------------------------------------------------
   const PRESENCE_STALE_MS = 55000;
-  const PRESENCE_MOVE_INTERVAL_MS = 900;
+  const PRESENCE_MOVE_INTERVAL_MS = 280;
   const PRESENCE_HEARTBEAT_MS = 20000;
   const AVATAR_EMOJI_MAP = { elf: '🧝', santa: '🎅', grinch: '🤢' };
 
@@ -6901,6 +6901,10 @@ try {
       emote: data.emote || 'none',
       emoteTime: 0,
       walkBob: Math.random() * 6.28,
+      walkBlend: 0,
+      walkGraceTimer: 0,
+      moveSpeed: 3.6,
+      lastMovePacketAt: Date.now(),
       lastChatSeq: data.chatSeq || 0,
       chatTimer: 0,
       lastSeenAt: Date.now(),
@@ -7077,7 +7081,7 @@ try {
 
     if (!force && !stateChanged) {
       const elapsed = nowMs - lastPresencePushAt;
-      if (moved < 0.4 && turned < 0.35 && elapsed < PRESENCE_HEARTBEAT_MS) return;
+      if (moved < 0.18 && turned < 0.22 && elapsed < PRESENCE_HEARTBEAT_MS) return;
       if (elapsed < PRESENCE_MOVE_INTERVAL_MS) return;
     }
 
@@ -7146,6 +7150,20 @@ try {
           );
         }
       } else {
+        const packetStep = Math.hypot(row.x - ent.targetX, row.z - ent.targetZ);
+        if (packetStep > 6.5) {
+          // 친구 순간이동 등 큰 점프는 부드럽게 즉시 워프
+          ent.x = row.x;
+          ent.z = row.z;
+          ent.angle = row.angle;
+          ent.walkGraceTimer = 0;
+        } else if (packetStep > 0.05) {
+          const dtPkt = Math.max(0.14, Math.min(1.2, (nowMs - (ent.lastMovePacketAt || nowMs)) / 1000));
+          const estSpd = Math.max(2.2, Math.min(8.5, packetStep / dtPkt));
+          ent.moveSpeed = ent.moveSpeed * 0.55 + estSpd * 0.45;
+          ent.walkGraceTimer = 0.44;
+          ent.lastMovePacketAt = nowMs;
+        }
         ent.targetX = row.x;
         ent.targetZ = row.z;
         ent.targetAngle = row.angle;
@@ -7216,15 +7234,29 @@ try {
       const dx = ent.targetX - ent.x;
       const dz = ent.targetZ - ent.z;
       const dist = Math.hypot(dx, dz);
-      const posLerp = Math.min(1, dt * 6.5);
-      ent.x += dx * posLerp;
-      ent.z += dz * posLerp;
-      ent.angle += normalizeAngle(ent.targetAngle - ent.angle) * Math.min(1, dt * 8.0);
+      if (ent.walkGraceTimer > 0) ent.walkGraceTimer = Math.max(0, ent.walkGraceTimer - dt);
+
+      // 패킷 간 멈춤 현상을 없애는 속도 매칭 스무스 글라이드
+      if (dist > 0.004) {
+        const catchupSpd = Math.max(ent.moveSpeed || 3.6, dist * 3.8);
+        const step = Math.min(dist, catchupSpd * dt);
+        ent.x += (dx / dist) * step;
+        ent.z += (dz / dist) * step;
+      }
+
+      // 걷는 동안에는 진행 방향을 자연스럽게 바라보고, 멈추면 상대 시선 각도로 정렬
+      const desiredAngle = (dist > 0.14 && ent.emote === 'none')
+        ? Math.atan2(dx, dz)
+        : ent.targetAngle;
+      ent.angle += normalizeAngle(desiredAngle - ent.angle) * Math.min(1, dt * 9.5);
 
       const rig = ent.rigs[ent.activeAvatar];
       let liftY = 0;
       if (rig) {
-        const isMoving = dist > 0.06;
+        const movingNow = ent.emote === 'none' && (dist > 0.035 || ent.walkGraceTimer > 0);
+        const targetWalkBlend = movingNow ? 1 : 0;
+        ent.walkBlend += (targetWalkBlend - ent.walkBlend) * Math.min(1, dt * (movingNow ? 10 : 7));
+
         let poseRx = 0, poseRy = 0, poseY = 0;
         let armLRx = 0, armLRz = 0, armRRx = 0, armRRz = 0;
         let footLZ = 0, footRZ = 0;
@@ -7246,20 +7278,23 @@ try {
           poseY = -0.22;
           footLZ = 0.24;
           footRZ = 0.24;
-        } else if (isMoving) {
-          ent.walkBob += dt * 11.5;
-          const sw = Math.sin(ent.walkBob);
-          liftY = Math.abs(sw) * 0.09;
-          armLRx = sw * 0.65;
-          armRRx = -sw * 0.65;
-          footLZ = -sw * 0.18;
-          footRZ = sw * 0.18;
         } else {
           ent.emoteTime = 0;
-          liftY = Math.sin(nowMs * 0.003 + ent.walkBob) * 0.02;
+          const wb = ent.walkBlend;
+          if (wb > 0.02) {
+            ent.walkBob += dt * (8.5 + Math.min(4.5, (ent.moveSpeed || 3.6) * 0.9));
+            const sw = Math.sin(ent.walkBob);
+            liftY = Math.abs(sw) * 0.09 * wb + Math.sin(nowMs * 0.003 + ent.walkBob) * 0.015 * (1 - wb);
+            armLRx = sw * 0.65 * wb;
+            armRRx = -sw * 0.65 * wb;
+            footLZ = -sw * 0.19 * wb;
+            footRZ = sw * 0.19 * wb;
+          } else {
+            liftY = Math.sin(nowMs * 0.003 + ent.walkBob) * 0.02;
+          }
         }
 
-        const pl = Math.min(1, dt * 11);
+        const pl = Math.min(1, dt * 12);
         rig.poseRoot.rotation.x += (poseRx - rig.poseRoot.rotation.x) * pl;
         rig.poseRoot.rotation.y += (poseRy - rig.poseRoot.rotation.y) * pl;
         rig.poseRoot.position.y += (poseY - rig.poseRoot.position.y) * pl;

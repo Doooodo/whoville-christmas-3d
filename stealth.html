@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
+<!-- whoville-sync: 2026-12-21 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>후빌 잠입 대작전 3D · 항공뷰 미로 마을</title>
 <meta name="description" content="후빌 크리스마스 광장 1번 포털 3D 항공뷰 미로 잠입 게임 — 별이 빛나는 겨울밤 미로 마을과 대형 보너스 저택에서 최고 점수에 도전하세요." />
@@ -334,23 +335,23 @@
 <!-- 시작 오버레이 -->
 <div id="start-overlay" class="fixed inset-0 z-30 bg-slate-950/60 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
   <div class="modal-card w-full max-w-2xl rounded-3xl p-5 sm:p-6 my-auto">
-    <div class="flex items-start justify-between gap-3 mb-4">
-      <div>
-        <div id="start-eyebrow" class="text-[11px] font-extrabold text-emerald-300 tracking-wide mb-1">GAME ZONE · 1번 포털 · 5분 타임어택</div>
-        <h1 id="start-title" class="text-xl sm:text-2xl font-black text-amber-100 tracking-tight">🌙 겨울밤 항공 미로 잠입 대작전</h1>
-        <p id="start-desc" class="text-xs sm:text-sm text-slate-300 mt-1">5분 동안 Lv.1→Lv.5 비상 경보를 돌파하세요! 마지막 1분 파이널 러시는 모든 점수 2배!</p>
+    <div class="mb-4">
+      <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 mb-2">
+        <div id="start-eyebrow" class="text-[11px] font-extrabold text-emerald-300 tracking-wide">GAME ZONE · 1번 포털 · 5분 타임어택</div>
+        <div class="flex items-center justify-end gap-1.5 shrink-0">
+          <button id="btn-start-lang" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-extrabold text-amber-200 whitespace-nowrap">
+            🌐 EN
+          </button>
+          <button id="btn-start-auth" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-slate-200 whitespace-nowrap">
+            🔑 로그인
+          </button>
+          <a id="start-plaza-link" href="./index.html" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-[11px] font-extrabold text-emerald-200 no-underline whitespace-nowrap">
+            광장으로
+          </a>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-start-lang" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-extrabold text-amber-200 whitespace-nowrap">
-          🌐 EN
-        </button>
-        <button id="btn-start-auth" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-slate-200 whitespace-nowrap">
-          🔑 로그인
-        </button>
-        <a id="start-plaza-link" href="./index.html" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-[11px] font-extrabold text-emerald-200 no-underline whitespace-nowrap">
-          광장으로
-        </a>
-      </div>
+      <h1 id="start-title" class="text-xl sm:text-2xl font-black text-amber-100 tracking-tight">🌙 겨울밤 항공 미로 잠입 대작전</h1>
+      <p id="start-desc" class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">5분 동안 Lv.1→Lv.5 비상 경보를 돌파하세요! 마지막 1분 파이널 러시는 모든 점수 2배!</p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -962,7 +963,12 @@
 
   function getStealthFov() {
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    return aspect < 1 ? Math.min(60, 45 + (1 - aspect) * 26) : 45;
+    return aspect < 1 ? Math.min(62, 46 + (1 - aspect) * 28) : 45;
+  }
+
+  function getStealthPortraitDistScale() {
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    return aspect < 1 ? Math.min(1.42, 1.0 + (1.0 - aspect) * 0.72) : 1.0;
   }
 
   const camera = new THREE.PerspectiveCamera(getStealthFov(), window.innerWidth / window.innerHeight, 0.2, 260);
@@ -2886,7 +2892,6 @@
   }
 
   function startGame() {
-    ensureAudio();
     score = 0; giftsCount = 0; carryingCount = 0; hearts = 3;
     alertLevel = 1; combo = 1; maxCombo = 1; comboTimer = 0;
     survivedSec = 0; scoreSubmittedThisRun = false;
@@ -3046,7 +3051,6 @@
 
   function triggerPrimaryAction() {
     if (gameState !== 'playing') return;
-    ensureAudio();
     const act = computeContextAction();
     if (!act) return;
 
@@ -3124,7 +3128,6 @@
 
   function throwSnowball() {
     if (gameState !== 'playing' || player.snowballCd > 0 || player.hidingSpot) return;
-    ensureAudio();
     player.snowballCd = 3.5;
     SFX.snowballThrow();
 
@@ -4325,8 +4328,9 @@
       camera.position.set(Math.sin(orbitA) * 44, 34.0, Math.cos(orbitA) * 44 + 6);
       camera.lookAt(0, 1.5, -4);
     } else {
-      const horiz = Math.cos(camPitch) * camDist;
-      const vert = Math.sin(camPitch) * camDist;
+      const effDist = camDist * getStealthPortraitDistScale();
+      const horiz = Math.cos(camPitch) * effDist;
+      const vert = Math.sin(camPitch) * effDist;
       let shakeX = 0, shakeY = 0;
       if (camShake > 0) {
         camShake = Math.max(0, camShake - dt * 1.4);

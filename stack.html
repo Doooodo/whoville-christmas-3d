@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
+<!-- whoville-sync: 2026-12-21 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>선물 상자 하늘 쌓기 3D — 후빌 크리스마스 광장</title>
 <meta name="description" content="타이밍 맞춰 크리스마스 선물 상자를 하늘 끝까지 쌓아 올리는 3D 스태킹 미니게임!" />
@@ -171,17 +172,17 @@
 <!-- 시작 오버레이 -->
 <div id="start-overlay" class="fixed inset-0 z-30 bg-slate-950/60 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
   <div class="modal-card w-full max-w-2xl rounded-3xl p-5 sm:p-6 my-auto">
-    <div class="flex items-start justify-between gap-3 mb-4">
-      <div>
-        <div id="start-eyebrow" class="text-[11px] font-extrabold text-rose-300 tracking-wide mb-1">GAME ZONE · 3번 포털 · 하늘까지 탑 쌓기</div>
-        <h1 id="start-title" class="text-xl sm:text-2xl font-black text-amber-100 tracking-tight">🎄 선물 상자 하늘 쌓기 3D</h1>
-        <p id="start-desc" class="text-xs sm:text-sm text-slate-300 mt-1">좌우·앞뒤로 미끄러지는 선물 상자를 타이밍 맞춰 쌓으세요! 높이 올라갈수록 구름·오로라·별빛 우주가 펼쳐집니다!</p>
+    <div class="mb-4">
+      <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 mb-2">
+        <div id="start-eyebrow" class="text-[11px] font-extrabold text-rose-300 tracking-wide">GAME ZONE · 3번 포털 · 하늘까지 탑 쌓기</div>
+        <div class="flex items-center justify-end gap-1.5 shrink-0">
+          <button id="btn-start-lang" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-extrabold text-amber-200 whitespace-nowrap">🌐 EN</button>
+          <button id="btn-start-auth" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-slate-200 whitespace-nowrap">🔑 로그인</button>
+          <a id="start-plaza-link" href="./index.html" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-[11px] font-extrabold text-emerald-200 no-underline whitespace-nowrap">광장으로</a>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-start-lang" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-extrabold text-amber-200 whitespace-nowrap">🌐 EN</button>
-        <button id="btn-start-auth" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-slate-200 whitespace-nowrap">🔑 로그인</button>
-        <a id="start-plaza-link" href="./index.html" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-[11px] font-extrabold text-emerald-200 no-underline whitespace-nowrap">광장으로</a>
-      </div>
+      <h1 id="start-title" class="text-xl sm:text-2xl font-black text-amber-100 tracking-tight">🎄 선물 상자 하늘 쌓기 3D</h1>
+      <p id="start-desc" class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">좌우·앞뒤로 미끄러지는 선물 상자를 타이밍 맞춰 쌓으세요! 높이 올라갈수록 구름·오로라·별빛 우주가 펼쳐집니다!</p>
     </div>
 
     <!-- 아바타 선택 3종 (엘프 · 산타 · 그린치 모두 가능!) -->
@@ -642,10 +643,18 @@
 
   function getCameraFov() {
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    return aspect < 0.72 ? 52 : (aspect < 1.0 ? 46 : 42);
+    return aspect < 1.0 ? Math.min(58, 42 + (1.0 - aspect) * 26) : 42;
+  }
+  function getCameraRadius() {
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const halfFovRad = THREE.MathUtils.degToRad(getCameraFov() * 0.5);
+    // 세로 화면에서도 탑 + 좌우 슬라이딩 상자 + 왼쪽 응원 캐릭터(±5.35m) 전체가 화면 안에 들어오도록 거리 자동 확장
+    const needDist = 5.45 / (Math.tan(halfFovRad) * Math.max(0.42, aspect));
+    return Math.max(11.4, Math.min(22.0, needDist));
   }
   const camera = new THREE.PerspectiveCamera(getCameraFov(), window.innerWidth / Math.max(1, window.innerHeight), 0.1, 220);
-  camera.position.set(8.6, 6.2, 8.6);
+  const initRadius = getCameraRadius();
+  camera.position.set(Math.cos(Math.PI * 0.25) * initRadius, 6.2 + (initRadius - 11.4) * 0.36, Math.sin(Math.PI * 0.25) * initRadius);
   camera.lookAt(0, 1.4, 0);
 
   // 따뜻한 크리스마스 + 달빛 3점 조명
@@ -1968,24 +1977,26 @@
       shY = (Math.random() - 0.5) * cameraShake;
     }
 
+    const radius = getCameraRadius();
+    const portraitScale = Math.max(1.0, radius / 11.4);
     if (gameState === 'ended') {
       endViewAngle += dt * 0.34;
       const midY = Math.max(2.2, (BASE_TOP_Y + floorCount * BOX_HEIGHT) * 0.55);
-      const dist = Math.min(26, 9.5 + floorCount * 0.34);
+      const dist = Math.min(34, (9.5 + floorCount * 0.34) * portraitScale);
       const wantX = Math.cos(endViewAngle) * dist;
       const wantZ = Math.sin(endViewAngle) * dist;
-      const wantY = midY + 4.5 + floorCount * 0.12;
+      const wantY = midY + 4.5 + floorCount * 0.12 + (portraitScale - 1) * 3.0;
       camera.position.x += (wantX - camera.position.x) * Math.min(1, dt * 3.2);
       camera.position.y += (wantY - camera.position.y) * Math.min(1, dt * 3.2);
       camera.position.z += (wantZ - camera.position.z) * Math.min(1, dt * 3.2);
       curLookY += (midY - curLookY) * Math.min(1, dt * 3.5);
       camera.lookAt(0, curLookY, 0);
     } else {
-      const radius = 11.4;
       const desiredX = Math.cos(camOrbitAngle) * radius + shX;
       const desiredZ = Math.sin(camOrbitAngle) * radius;
+      const desiredY = targetCamY + (radius - 11.4) * 0.36 + shY;
       camera.position.x += (desiredX - camera.position.x) * Math.min(1, dt * 5.0);
-      camera.position.y += ((targetCamY + shY) - camera.position.y) * Math.min(1, dt * 5.2);
+      camera.position.y += (desiredY - camera.position.y) * Math.min(1, dt * 5.2);
       camera.position.z += (desiredZ - camera.position.z) * Math.min(1, dt * 5.0);
       curLookY += (targetLookY - curLookY) * Math.min(1, dt * 5.6);
       camera.lookAt(0, curLookY, 0);

@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
+<!-- whoville-sync: 2026-12-21 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>후빌 크리스마스 광장 3D — 겨울밤 소원 마을 &amp; 미니게임</title>
 <meta name="description" content="눈 내리는 3D 후빌 크리스마스 광장에서 소원 불꽃놀이를 띄우고, 모닥불·가판대·NPC와 어울리며 3종 크리스마스 3D 미니게임과 실시간 랭킹을 즐겨보세요." />
@@ -185,17 +186,24 @@
   .modal-card, .modal-card * {
     user-select: text;
     -webkit-user-select: text;
-    touch-action: auto;
+    touch-action: pan-y;
   }
   .modal-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(253, 224, 71, 0.35) transparent;
+    scrollbar-color: rgba(253, 224, 71, 0.45) rgba(255, 255, 255, 0.05);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
   .modal-scroll::-webkit-scrollbar {
     width: 6px;
   }
+  .modal-scroll::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+  }
   .modal-scroll::-webkit-scrollbar-thumb {
-    background: rgba(253, 224, 71, 0.32);
+    background: rgba(253, 224, 71, 0.42);
     border-radius: 999px;
   }
   .theme-chip {
@@ -233,6 +241,8 @@
   #guide-panel {
     transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     transform-origin: top right;
+    max-height: calc(100vh - 76px);
+    max-height: calc(100dvh - 76px);
   }
   #guide-panel.collapsed {
     opacity: 0;
@@ -339,108 +349,110 @@
 </div>
 
 <!-- 상단 통합 메뉴 패널 (로그인 · 언어 설정 · 광장 가이드) -->
-<aside id="guide-panel" class="collapsed fixed top-14 right-3.5 z-30 w-[min(332px,calc(100vw-28px))] modal-card rounded-2xl p-4 text-slate-100" aria-label="메뉴">
-  <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-white/10">
+<aside id="guide-panel" class="collapsed fixed top-14 right-3.5 z-30 w-[min(336px,calc(100vw-24px))] modal-card rounded-2xl p-3.5 sm:p-4 text-slate-100 flex flex-col overflow-hidden" aria-label="메뉴">
+  <div class="shrink-0 flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
     <div class="text-xs sm:text-sm font-extrabold text-amber-100 flex items-center gap-1.5">
       <span>⚙️</span><span id="menu-drawer-title">광장 메뉴</span>
     </div>
     <button id="btn-guide-close" type="button" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-bold text-slate-300">닫기 ✕</button>
   </div>
 
-  <!-- 1) 계정 / Google 로그인 -->
-  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5 flex items-center justify-between gap-2">
-    <div class="min-w-0">
-      <div id="menu-account-title" class="text-[11px] font-extrabold text-amber-200">🔑 계정</div>
-      <div id="menu-account-sub" class="text-[10px] text-slate-400 truncate">소원 삭제 · 캐릭터 저장</div>
-    </div>
-    <button id="btn-auth" type="button" class="ctrl-btn px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-[11px] font-extrabold shrink-0" aria-label="Google 로그인">
-      🔑 로그인
-    </button>
-  </div>
-
-  <!-- 2) 언어 전환 (한국어 / English) -->
-  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5 flex items-center justify-between gap-2">
-    <div id="menu-lang-title" class="text-[11px] font-extrabold text-amber-200">🌐 언어 · Language</div>
-    <div class="flex items-center gap-1 bg-slate-950/70 p-0.5 rounded-xl border border-white/10">
-      <button id="btn-lang-ko" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors bg-amber-400/25 text-amber-100 border border-amber-300/50">한국어</button>
-      <button id="btn-lang-en" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors text-slate-300 border border-transparent hover:text-white">English</button>
-    </div>
-  </div>
-
-  <!-- 3) 배경 음악 (캐롤 BGM) -->
-  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5 flex items-center justify-between gap-2">
-    <div id="menu-audio-title" class="text-[11px] font-extrabold text-amber-200">🎵 배경 음악</div>
-    <button id="btn-bgm-toggle" type="button" class="px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-300 border border-white/15 hover:text-white">🔇 캐롤 켜기</button>
-  </div>
-
-  <!-- 3-2) 1인칭 카메라 조작 방향 (PC / 모바일 좌우·상하 반전 설정) -->
-  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5">
-    <div id="menu-fpv-cam-title" class="text-[11px] font-extrabold text-amber-200 mb-1.5">🎥 1인칭 시점 방향</div>
-    <div class="grid grid-cols-2 gap-1.5">
-      <button id="btn-fpv-inv-x" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-200 border border-white/15 hover:text-white">좌우: 일반</button>
-      <button id="btn-fpv-inv-y" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-200 border border-white/15 hover:text-white">상하: 일반</button>
-    </div>
-  </div>
-
-  <!-- 4) 광장 포토 모드 (UI 숨기고 3D 인증샷 촬영) -->
-  <div class="rounded-xl bg-amber-500/10 border border-amber-300/25 p-2.5 mb-3 flex items-center justify-between gap-2">
-    <div class="min-w-0">
-      <div id="menu-photo-title" class="text-[11px] font-extrabold text-amber-200">📸 포토 모드</div>
-      <div id="menu-photo-sub" class="text-[10px] text-amber-100/75 truncate">UI 숨기고 3D 인증샷 저장 (P)</div>
-    </div>
-    <button id="btn-photo-mode" type="button" class="ctrl-btn px-3 py-1.5 rounded-xl bg-amber-400/25 hover:bg-amber-400/35 border border-amber-300/50 text-amber-100 text-[11px] font-extrabold shrink-0">
-      📸 켜기
-    </button>
-  </div>
-
-  <!-- 4) 광장 가이드 -->
-  <div id="menu-guide-heading" class="text-[11px] font-extrabold text-slate-300 mb-2 px-0.5">📖 광장 가이드</div>
-  <div id="guide-body" class="modal-scroll max-h-[46vh] overflow-y-auto space-y-2.5 pr-1 text-[11px] sm:text-xs leading-relaxed text-slate-200/95">
-    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
-      <div class="font-extrabold text-amber-200">🧭 이동 · 시점 · 줌</div>
-      <p>• <b>이동</b>: 좌하단 조이스틱 또는 키보드 <b>WASD / 방향키</b></p>
-      <p>• <b>시점 회전</b>: 화면을 한 손가락(마우스)으로 상하좌우 드래그 (바닥 로우앵글 ~ 하늘 뷰)</p>
-      <p>• <b>줌인 · 줌아웃</b>: 두 손가락 핀치 또는 마우스 휠</p>
-      <p>• <b>1인칭 시점</b>: 상단 <b>👁️ 1인칭</b> 버튼으로 전환 (메뉴의 <b>🎥 1인칭 시점 방향</b>에서 좌우·상하 반전 가능)</p>
+  <div id="guide-scroll-wrap" class="modal-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1.5 -mr-1 pb-2">
+    <!-- 1) 계정 / Google 로그인 -->
+    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div id="menu-account-title" class="text-[11px] font-extrabold text-amber-200">🔑 계정</div>
+        <div id="menu-account-sub" class="text-[10px] text-slate-400 truncate">소원 삭제 · 캐릭터 저장</div>
+      </div>
+      <button id="btn-auth" type="button" class="ctrl-btn px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-[11px] font-extrabold shrink-0" aria-label="Google 로그인">
+        🔑 로그인
+      </button>
     </div>
 
-    <div class="rounded-xl bg-emerald-500/10 border border-emerald-300/25 p-2.5 space-y-1">
-      <div class="font-extrabold text-emerald-200">👥 실시간 친구 만나기 &amp; 💬 말풍선</div>
-      <p>• 같은 링크로 들어온 친구들이 3D 광장에 실시간으로 함께 나타나요!</p>
-      <p>• 좌상단 <b>🟢 N명</b> 버튼에서 <b>내 닉네임 변경</b> 및 <b>📍 친구 옆으로 순간이동</b></p>
-      <p>• 우하단 <b>💬</b> 버튼으로 머리 위 실시간 말풍선 인사 나누기</p>
+    <!-- 2) 언어 전환 (한국어 / English) -->
+    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5 flex items-center justify-between gap-2">
+      <div id="menu-lang-title" class="text-[11px] font-extrabold text-amber-200">🌐 언어 · Language</div>
+      <div class="flex items-center gap-1 bg-slate-950/70 p-0.5 rounded-xl border border-white/10">
+        <button id="btn-lang-ko" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors bg-amber-400/25 text-amber-100 border border-amber-300/50">한국어</button>
+        <button id="btn-lang-en" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors text-slate-300 border border-transparent hover:text-white">English</button>
+      </div>
     </div>
 
-    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
-      <div class="font-extrabold text-amber-200">🎭 캐릭터 &amp; 4종 모션</div>
-      <p>• 상단 <b>캐릭터</b> 버튼으로 엘프 · 산타 · 그린치 변경</p>
-      <p>• 왼쪽 접이식 패널에서 <b>인사(👋) · 춤추기(💃) · 눕기(🛌) · 앉기(🪑)</b> 실행</p>
+    <!-- 3) 배경 음악 (캐롤 BGM) -->
+    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5 flex items-center justify-between gap-2">
+      <div id="menu-audio-title" class="text-[11px] font-extrabold text-amber-200">🎵 배경 음악</div>
+      <button id="btn-bgm-toggle" type="button" class="px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-300 border border-white/15 hover:text-white">🔇 캐롤 켜기</button>
     </div>
 
-    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
-      <div class="font-extrabold text-amber-200">⛲ 소원 분수대 &amp; 🪵 게시판</div>
-      <p>• 분수대 가까이서 <b>F</b> 또는 안내 버튼으로 <b>로그인 없이 바로</b> 소원 빌기 &amp; 하늘 불꽃놀이 발사</p>
-      <p>• 옆 나무 게시판에서 모두의 소원 구경 · 하트 · 하늘로 다시 쏘기</p>
-      <p>• <b>🔑 로그인</b> 후 남긴 소원은 직접 삭제 가능 (비로그인 소원은 관리자만 삭제)</p>
+    <!-- 3-2) 1인칭 카메라 조작 방향 (PC / 모바일 좌우·상하 반전 설정) -->
+    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5">
+      <div id="menu-fpv-cam-title" class="text-[11px] font-extrabold text-amber-200 mb-1.5">🎥 1인칭 시점 방향</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btn-fpv-inv-x" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-200 border border-white/15 hover:text-white">좌우: 일반</button>
+        <button id="btn-fpv-inv-y" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-200 border border-white/15 hover:text-white">상하: 일반</button>
+      </div>
     </div>
 
-    <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
-      <div class="font-extrabold text-amber-200">🌌 밤하늘 이벤트</div>
-      <p>• <b>눕기(🛌)</b> 또는 하늘을 올려다보면 오로라, 크리스마스 별자리, 별똥별, 산타 썰매가 나타나요</p>
+    <!-- 4) 광장 포토 모드 (UI 숨기고 3D 인증샷 촬영) -->
+    <div class="rounded-xl bg-amber-500/10 border border-amber-300/25 p-2.5 mb-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div id="menu-photo-title" class="text-[11px] font-extrabold text-amber-200">📸 포토 모드</div>
+        <div id="menu-photo-sub" class="text-[10px] text-amber-100/75 truncate">UI 숨기고 3D 인증샷 저장 (P)</div>
+      </div>
+      <button id="btn-photo-mode" type="button" class="ctrl-btn px-3 py-1.5 rounded-xl bg-amber-400/25 hover:bg-amber-400/35 border border-amber-300/50 text-amber-100 text-[11px] font-extrabold shrink-0">
+        📸 켜기
+      </button>
     </div>
 
-    <div class="rounded-xl bg-amber-500/10 border border-amber-300/25 p-2.5 space-y-1">
-      <div class="font-extrabold text-amber-200">🔥 모닥불 · 🎪 가판대 · 💬 광장 친구들</div>
-      <p>• <b>🔥 모닥불</b>: 올해의 걱정거리를 태워 황금 별가루로 날려보내요 (어디에도 저장되지 않아요!)</p>
-      <p>• <b>🎪 가판대 3채</b>: <b>☕ 핫초코</b>(20초 이속 UP + 황금 발자국) · <b>🥠 포춘쿠키</b>(연말 운세) · <b>🎇 불꽃 스틱</b>(20초 미니 손불꽃)</p>
-      <p>• <b>💬 NPC 대화</b>: <b>루돌프 · 진저브레드 · 호두까기 병정</b> 앞에서 <b>F</b>로 수다 떨기 (아바타별 맞춤 대사!)</p>
-    </div>
+    <!-- 5) 광장 가이드 -->
+    <div id="menu-guide-heading" class="text-[11px] font-extrabold text-slate-300 mb-2 px-0.5">📖 광장 가이드</div>
+    <div id="guide-body" class="space-y-2.5 text-[11px] sm:text-xs leading-relaxed text-slate-200/95">
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
+        <div class="font-extrabold text-amber-200">🧭 이동 · 시점 · 줌</div>
+        <p>• <b>이동</b>: 좌하단 조이스틱 또는 키보드 <b>WASD / 방향키</b></p>
+        <p>• <b>시점 회전</b>: 화면을 한 손가락(마우스)으로 상하좌우 드래그 (바닥 로우앵글 ~ 하늘 뷰)</p>
+        <p>• <b>줌인 · 줌아웃</b>: 두 손가락 핀치 또는 마우스 휠</p>
+        <p>• <b>1인칭 시점</b>: 상단 <b>👁️ 1인칭</b> 버튼으로 전환 (메뉴의 <b>🎥 1인칭 시점 방향</b>에서 좌우·상하 반전 가능)</p>
+      </div>
 
-    <div class="rounded-xl bg-emerald-500/10 border border-emerald-300/25 p-2.5 space-y-1">
-      <div class="font-extrabold text-emerald-200">🎮 GAME ZONE · 미니게임 포털 3종</div>
-      <p>• <b>초록색 1번 포털</b>: <b>3D 크리스마스 잠입 대작전</b> (선물 수집 · 산타 추격 피하기)</p>
-      <p>• <b>하늘색 2번 포털</b>: <b>진저브레드 눈사태 런 3D</b> (눈덩이 피하기 · 쿠키 먹기 · 무한 가속!)</p>
-      <p>• <b>빨간색 3번 포털</b>: <b>선물 상자 하늘 쌓기 3D</b> (타이밍 스태킹 · 구름·오로라·우주 돌파!)</p>
+      <div class="rounded-xl bg-emerald-500/10 border border-emerald-300/25 p-2.5 space-y-1">
+        <div class="font-extrabold text-emerald-200">👥 실시간 친구 만나기 &amp; 💬 말풍선</div>
+        <p>• 같은 링크로 들어온 친구들이 3D 광장에 실시간으로 함께 나타나요!</p>
+        <p>• 좌상단 <b>🟢 N명</b> 버튼에서 <b>내 닉네임 변경</b> 및 <b>📍 친구 옆으로 순간이동</b></p>
+        <p>• 우하단 <b>💬</b> 버튼으로 머리 위 실시간 말풍선 인사 나누기</p>
+      </div>
+
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
+        <div class="font-extrabold text-amber-200">🎭 캐릭터 &amp; 4종 모션</div>
+        <p>• 상단 <b>캐릭터</b> 버튼으로 엘프 · 산타 · 그린치 변경</p>
+        <p>• 왼쪽 접이식 패널에서 <b>인사(👋) · 춤추기(💃) · 눕기(🛌) · 앉기(🪑)</b> 실행</p>
+      </div>
+
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
+        <div class="font-extrabold text-amber-200">⛲ 소원 분수대 &amp; 🪵 게시판</div>
+        <p>• 분수대 가까이서 <b>F</b> 또는 안내 버튼으로 <b>로그인 없이 바로</b> 소원 빌기 &amp; 하늘 불꽃놀이 발사</p>
+        <p>• 옆 나무 게시판에서 모두의 소원 구경 · 하트 · 하늘로 다시 쏘기</p>
+        <p>• <b>🔑 로그인</b> 후 남긴 소원은 직접 삭제 가능 (비로그인 소원은 관리자만 삭제)</p>
+      </div>
+
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
+        <div class="font-extrabold text-amber-200">🌌 밤하늘 이벤트</div>
+        <p>• <b>눕기(🛌)</b> 또는 하늘을 올려다보면 오로라, 크리스마스 별자리, 별똥별, 산타 썰매가 나타나요</p>
+      </div>
+
+      <div class="rounded-xl bg-amber-500/10 border border-amber-300/25 p-2.5 space-y-1">
+        <div class="font-extrabold text-amber-200">🔥 모닥불 · 🎪 가판대 · 💬 광장 친구들</div>
+        <p>• <b>🔥 모닥불</b>: 올해의 걱정거리를 태워 황금 별가루로 날려보내요 (어디에도 저장되지 않아요!)</p>
+        <p>• <b>🎪 가판대 3채</b>: <b>☕ 핫초코</b>(20초 이속 UP + 황금 발자국) · <b>🥠 포춘쿠키</b>(연말 운세) · <b>🎇 불꽃 스틱</b>(20초 미니 손불꽃)</p>
+        <p>• <b>💬 NPC 대화</b>: <b>루돌프 · 진저브레드 · 호두까기 병정</b> 앞에서 <b>F</b>로 수다 떨기 (아바타별 맞춤 대사!)</p>
+      </div>
+
+      <div class="rounded-xl bg-emerald-500/10 border border-emerald-300/25 p-2.5 space-y-1">
+        <div class="font-extrabold text-emerald-200">🎮 GAME ZONE · 미니게임 포털 3종</div>
+        <p>• <b>초록색 1번 포털</b>: <b>3D 크리스마스 잠입 대작전</b> (선물 수집 · 산타 추격 피하기)</p>
+        <p>• <b>하늘색 2번 포털</b>: <b>진저브레드 눈사태 런 3D</b> (눈덩이 피하기 · 쿠키 먹기 · 무한 가속!)</p>
+        <p>• <b>빨간색 3번 포털</b>: <b>선물 상자 하늘 쌓기 3D</b> (타이밍 스태킹 · 구름·오로라·우주 돌파!)</p>
+      </div>
     </div>
   </div>
 </aside>
@@ -722,7 +734,7 @@
     <form id="friends-nick-form" class="rounded-2xl bg-white/5 border border-white/10 p-3 mb-3.5 shrink-0">
       <label id="friends-nick-label" for="friends-nick-input" class="block text-[11px] font-extrabold text-amber-200 mb-1.5">🏷️ 내 광장 닉네임 (친구 머리 위에 표시돼요)</label>
       <div class="flex items-center gap-1.5">
-        <input id="friends-nick-input" type="text" maxlength="12" autocomplete="off" placeholder="예: 은별, 산타요정" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-slate-950/75 border border-white/15 focus:border-emerald-300/60 focus:outline-none text-xs text-white placeholder-slate-400" />
+        <input id="friends-nick-input" type="text" maxlength="12" autocomplete="off" placeholder="예: 루돌프, 산타요정" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-slate-950/75 border border-white/15 focus:border-emerald-300/60 focus:outline-none text-xs text-white placeholder-slate-400" />
         <button id="btn-friends-nick-save" type="submit" class="ctrl-btn px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shrink-0">저장</button>
       </div>
     </form>
@@ -1395,12 +1407,18 @@ try {
       }
       if (topRight && panel) {
         const rb = Math.round(topRight.getBoundingClientRect().bottom + 8);
-        panel.style.top = Math.max(54, rb) + 'px';
+        const topPx = Math.max(54, rb);
+        const vpH = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+        panel.style.top = topPx + 'px';
+        panel.style.maxHeight = Math.max(200, Math.floor(vpH - topPx - 14)) + 'px';
       }
     });
   }
   window.addEventListener('resize', () => { onResize(); syncPlazaHudOffsets(); });
   window.addEventListener('orientationchange', syncPlazaHudOffsets);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncPlazaHudOffsets);
+  }
   onResize();
   syncPlazaHudOffsets();
 
@@ -5417,7 +5435,7 @@ try {
       shootingStarTimer = Math.min(shootingStarTimer, 1.3);
       if (!santaFlyActive && santaCooldown > 5.5) santaCooldown = 5.5;
     } else if (mode === 'sit') {
-      // 근처(2.2m 이내)에 벤치가 있으면 벤치에 자연스럽게 걸터앉기, 아니면 바닥에 쪼그려 앉기
+      // 근처(2.2m 이내)에 벤치가 있으면 좌·우 2인석 중 빈 자리에 자동 착석, 만석이면 옆 눈밭에 앉기
       let nearest = null, bestD = 2.2;
       for (let i = 0; i < benches.length; i++) {
         const b = benches[i];
@@ -5425,11 +5443,56 @@ try {
         if (d < bestD) { bestD = d; nearest = b; }
       }
       if (nearest) {
-        savedStandPos = { x: player.x, z: player.z };
-        sitOnBench = true;
-        player.x = nearest.x + Math.sin(nearest.rot) * 0.08;
-        player.z = nearest.z + Math.cos(nearest.rot) * 0.08;
-        player.angle = nearest.rot;
+        const cosR = Math.cos(nearest.rot);
+        const sinR = Math.sin(nearest.rot);
+        const seatOffsets = [-0.36, 0.36];
+        const seats = seatOffsets.map((lx) => ({
+          lx,
+          x: nearest.x + lx * cosR + sinR * 0.08,
+          z: nearest.z - lx * sinR + cosR * 0.08,
+          occupied: false
+        }));
+
+        // 현재 이 벤치에 앉아 있는 접속 친구들의 좌석 점유 상태 확인
+        let seatedOnThisBench = 0;
+        if (typeof remoteFriends !== 'undefined' && remoteFriends && typeof remoteFriends.forEach === 'function') {
+          remoteFriends.forEach((ent) => {
+            if (!ent || ent.emote !== 'sit') return;
+            const fx = Number.isFinite(ent.targetX) ? ent.targetX : ent.x;
+            const fz = Number.isFinite(ent.targetZ) ? ent.targetZ : ent.z;
+            if (Math.hypot(fx - nearest.x, fz - nearest.z) < 1.05) {
+              seatedOnThisBench++;
+              const proj = (fx - nearest.x) * cosR - (fz - nearest.z) * sinR;
+              if (proj <= 0) seats[0].occupied = true;
+              else seats[1].occupied = true;
+            }
+          });
+        }
+        if (seatedOnThisBench >= 2) {
+          seats[0].occupied = true;
+          seats[1].occupied = true;
+        }
+
+        const freeSeats = seats.filter((s) => !s.occupied);
+        if (freeSeats.length > 0) {
+          // 빈 자리 중 현재 내 위치에서 가장 가까운 좌석 선택
+          freeSeats.sort((a, b) =>
+            Math.hypot(player.x - a.x, player.z - a.z) - Math.hypot(player.x - b.x, player.z - b.z)
+          );
+          const chosen = freeSeats[0];
+          savedStandPos = { x: player.x, z: player.z };
+          sitOnBench = true;
+          player.x = chosen.x;
+          player.z = chosen.z;
+          player.angle = nearest.rot;
+        } else {
+          // 2자리가 모두 찼으면 겹쳐 앉지 않고 옆 눈밭에 자연스럽게 앉기
+          sitOnBench = false;
+          savedStandPos = null;
+          if (typeof showSkyToast === 'function') {
+            showSkyToast(T('🪑 벤치 2자리가 가득 차서 옆 눈밭에 앉았어요!', '🪑 Bench is full (2/2) — sitting in the snow nearby!'), 2.6);
+          }
+        }
       } else {
         sitOnBench = false;
         savedStandPos = null;
@@ -5578,6 +5641,8 @@ try {
   }
   if (guidePanel) {
     guidePanel.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    guidePanel.addEventListener('wheel', (e) => { e.stopPropagation(); }, { passive: true });
+    guidePanel.addEventListener('touchmove', (e) => { e.stopPropagation(); }, { passive: true });
   }
 
   function syncPovButton() {
@@ -7213,12 +7278,20 @@ try {
     // 1) 내 위치·모션·하트비트 스마트 동기화
     syncMyPresence(false);
 
+    // 누워 밤하늘을 감상할 때는 주변 다른 플레이어·이름표·말풍선을 모두 숨겨 하늘 풍경만 온전히 감상!
+    const hideForStargazing = activeEmote === 'lie' || lieCamBlend > 0.22;
+
     // 2) 내 머리 위 말풍선 타이머
     if (localChatBubbleTimer > 0) {
       localChatBubbleTimer -= dt;
       if (localChatBubbleTimer <= 0) {
+        localChatBubbleTimer = 0;
         localChatBubble.sprite.visible = false;
+      } else {
+        localChatBubble.sprite.visible = !hideForStargazing;
       }
+    } else if (localChatBubble.sprite.visible) {
+      localChatBubble.sprite.visible = false;
     }
 
     // 3) 원격 친구들 부드러운 보간 + 걷기/모션 애니메이션 + 유령 세션 정리
@@ -7230,6 +7303,7 @@ try {
         prunedAny = true;
         return;
       }
+      ent.group.visible = !hideForStargazing;
 
       const dx = ent.targetX - ent.x;
       const dz = ent.targetZ - ent.z;
@@ -7275,9 +7349,20 @@ try {
           poseRx = -Math.PI / 2;
           poseY = 0.34;
         } else if (ent.emote === 'sit') {
-          poseY = -0.22;
-          footLZ = 0.24;
-          footRZ = 0.24;
+          let onBench = false;
+          for (let bi = 0; bi < benches.length; bi++) {
+            if (Math.hypot(ent.x - benches[bi].x, ent.z - benches[bi].z) < 0.95) {
+              onBench = true;
+              break;
+            }
+          }
+          poseY = onBench ? 0.24 : -0.18;
+          armLRx = onBench ? -0.35 : -0.58;
+          armRRx = onBench ? -0.35 : -0.58;
+          armLRz = -0.16;
+          armRRz = 0.16;
+          footLZ = onBench ? 0.28 : 0.30;
+          footRZ = onBench ? 0.28 : 0.30;
         } else {
           ent.emoteTime = 0;
           const wb = ent.walkBlend;
@@ -7848,18 +7933,20 @@ try {
     const body = document.getElementById('guide-body');
     if (!body) return;
     const cards = isEn() ? [
-      { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🧭 Move · Camera · Zoom', lines: ['• Move: Joystick or WASD / Arrow keys', '• Rotate View: Drag with one finger or mouse (ground to sky)', '• Zoom: Pinch with two fingers or mouse wheel', '• 1st-Person View: Tap 👁️ 1st View at top right'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🧭 Move · Camera · Zoom', lines: ['• Move: Joystick or WASD / Arrow keys', '• Rotate View: Drag with one finger or mouse (ground to sky)', '• Zoom: Pinch with two fingers or mouse wheel', '• 1st-Person View: Tap 👁️ 1st View (invert X/Y in 🎥 1st-Person Look above)'] },
+      { cls: 'bg-emerald-500/10 border-emerald-300/25', headCls: 'text-emerald-200', title: '👥 Live Friends & 💬 Chat Bubbles', lines: ['• Friends joining the same link appear live together in the 3D plaza!', '• Tap 🟢 N online (top left) to edit your nickname or 📍 teleport next to a friend', '• Tap 💬 (bottom right) to send live floating chat bubbles above your head'] },
       { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🎭 Avatars & 4 Emotes', lines: ['• Tap Avatar button to switch between Elf · Santa · Grinch', '• Use left emote dock for Wave (👋), Dance (💃), Lie (🛌), Sit (🪑)'] },
       { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '⛲ Wish Fountain & 🪵 Board', lines: ['• Press F near the fountain to send a sky firework wish (no login needed!)', '• Browse, heart, and relaunch everyone\'s wishes on the Wish Board', '• Sign in with Google to delete your own wishes anytime'] },
       { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🌌 Night Sky Events', lines: ['• Lie down (🛌) or look up to see the Aurora, constellations, shooting stars & Santa\'s sleigh'] },
-      { cls: 'bg-amber-500/10 border-amber-300/25', headCls: 'text-amber-200', title: '🔥 Campfire · 🎪 Stalls · 💬 Friends', lines: ['• Campfire: Toss worries into golden sparks (never saved anywhere!)', '• 3 Stalls: Hot Cocoa (20s speed + golden footprints) · Fortune Cookie · Sparkler Stick (20s)', '• NPCs: Press F near Rudolph, Gingerbreads & Nutcrackers for avatar-aware lines!'] },
+      { cls: 'bg-amber-500/10 border-amber-300/25', headCls: 'text-amber-200', title: '🔥 Campfire · 🎪 Stalls · 💬 NPCs', lines: ['• Campfire: Toss worries into golden sparks (never saved anywhere!)', '• 3 Stalls: Hot Cocoa (20s speed + golden footprints) · Fortune Cookie · Sparkler Stick (20s)', '• NPCs: Press F near Rudolph, Gingerbreads & Nutcrackers for avatar-aware lines!'] },
       { cls: 'bg-emerald-500/10 border-emerald-300/25', headCls: 'text-emerald-200', title: '🎮 GAME ZONE · All 3 Portals', lines: ['• Green Portal #1: 3D Christmas Stealth Run (dodge Santa & grab gifts!)', '• Blue Portal #2: Gingerbread Snow Run 3D (dodge rolling snowballs & grab cookies at insane speed!)', '• Red Portal #3: Gift Tower Stack 3D (stack gift boxes through clouds, aurora & space!)'] }
     ] : [
-      { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🧭 이동 · 시점 · 줌', lines: ['• 이동: 좌하단 조이스틱 또는 키보드 WASD / 방향키', '• 시점 회전: 화면을 한 손가락(마우스)으로 상하좌우 드래그', '• 줌인 · 줌아웃: 두 손가락 핀치 또는 마우스 휠', '• 1인칭 시점: 상단 👁️ 1인칭 버튼으로 눈높이 전환'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🧭 이동 · 시점 · 줌', lines: ['• 이동: 좌하단 조이스틱 또는 키보드 WASD / 방향키', '• 시점 회전: 화면을 한 손가락(마우스)으로 상하좌우 드래그', '• 줌인 · 줌아웃: 두 손가락 핀치 또는 마우스 휠', '• 1인칭 시점: 상단 👁️ 1인칭 버튼 (위 🎥 1인칭 시점 방향에서 좌우·상하 반전 가능)'] },
+      { cls: 'bg-emerald-500/10 border-emerald-300/25', headCls: 'text-emerald-200', title: '👥 실시간 친구 만나기 & 💬 말풍선', lines: ['• 같은 링크로 들어온 친구들이 3D 광장에 실시간으로 함께 나타나요!', '• 좌상단 🟢 N명 버튼에서 내 닉네임 변경 및 📍 친구 옆으로 순간이동', '• 우하단 💬 버튼으로 머리 위 실시간 말풍선 인사 나누기'] },
       { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🎭 캐릭터 & 4종 모션', lines: ['• 상단 캐릭터 버튼으로 엘프 · 산타 · 그린치 변경', '• 왼쪽 패널에서 인사(👋) · 춤추기(💃) · 눕기(🛌) · 앉기(🪑) 실행'] },
       { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '⛲ 소원 분수대 & 🪵 게시판', lines: ['• 분수대 앞에서 F 또는 버튼으로 로그인 없이 바로 소원 & 불꽃놀이 발사', '• 옆 나무 게시판에서 모두의 소원 구경 · 하트 · 하늘로 다시 쏘기', '• 로그인 후 남긴 소원은 직접 삭제 가능 (비로그인 소원은 관리자만 삭제)'] },
       { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-200', title: '🌌 밤하늘 이벤트', lines: ['• 눕기(🛌) 또는 하늘을 올려다보면 오로라, 별자리, 별똥별, 산타 썰매가 나타나요'] },
-      { cls: 'bg-amber-500/10 border-amber-300/25', headCls: 'text-amber-200', title: '🔥 모닥불 · 🎪 가판대 · 💬 광장 친구들', lines: ['• 모닥불: 올해의 걱정거리를 태워 황금 별가루로 날려보내요 (저장 안 됨!)', '• 가판대 3채: ☕ 핫초코(20초 이속 UP) · 🥠 포춘쿠키 · 🎇 불꽃 스틱(20초 손불꽃)', '• NPC 대화: 루돌프 · 진저브레드 · 호두까기 병정 앞에서 F로 수다 떨기!'] },
+      { cls: 'bg-amber-500/10 border-amber-300/25', headCls: 'text-amber-200', title: '🔥 모닥불 · 🎪 가판대 · 💬 광장 NPC', lines: ['• 모닥불: 올해의 걱정거리를 태워 황금 별가루로 날려보내요 (저장 안 됨!)', '• 가판대 3채: ☕ 핫초코(20초 이속 UP) · 🥠 포춘쿠키 · 🎇 불꽃 스틱(20초 손불꽃)', '• NPC 대화: 루돌프 · 진저브레드 · 호두까기 병정 앞에서 F로 수다 떨기!'] },
       { cls: 'bg-emerald-500/10 border-emerald-300/25', headCls: 'text-emerald-200', title: '🎮 GAME ZONE · 미니게임 포털 3종', lines: ['• 초록색 1번 포털: 3D 크리스마스 잠입 대작전 (선물 수집 · 추격 피하기)', '• 하늘색 2번 포털: 진저브레드 눈사태 런 3D (눈덩이 피하기 · 쿠키 먹기 · 무한 가속!)', '• 빨간색 3번 포털: 선물 상자 하늘 쌓기 3D (타이밍 스태킹 · 구름·오로라·우주 돌파!)'] }
     ];
     while (body.firstChild) body.removeChild(body.firstChild);
@@ -7922,7 +8009,7 @@ try {
     setTextById('friends-nick-label', T('🏷️ 내 광장 닉네임 (친구 머리 위에 표시돼요)', '🏷️ My Plaza Nickname (shown above your head)'));
     setTextById('btn-friends-nick-save', T('저장', 'Save'));
     setTextById('btn-plaza-chat-send', T('전송', 'Send'));
-    if (friendsNickInput) friendsNickInput.placeholder = T('예: 은별, 산타요정', 'e.g. Elf, Santa');
+    if (friendsNickInput) friendsNickInput.placeholder = T('예: 루돌프, 산타요정', 'e.g. Rudolph, SnowElf');
     if (plazaChatInput) plazaChatInput.placeholder = T('머리 위 말풍선 입력 (36자)', 'Say something above your head (36 chars)');
     updateFriendsHudCount();
     if (friendsModal && !friendsModal.classList.contains('hidden')) renderFriendsModalList();

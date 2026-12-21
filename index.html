@@ -272,7 +272,8 @@
   body.photo-mode #emote-dock,
   body.photo-mode #interact-prompt,
   body.photo-mode #joy-wrap,
-  body.photo-mode #npc-speech-bubble {
+  body.photo-mode #npc-speech-bubble,
+  body.photo-mode #plaza-chat-wrap {
     opacity: 0 !important;
     pointer-events: none !important;
   }
@@ -317,6 +318,10 @@
     </div>
     <button id="btn-character" class="glass-pill ctrl-btn px-2.5 sm:px-3 py-1.5 rounded-full text-rose-100 text-[11px] font-bold whitespace-nowrap" aria-label="플레이어 캐릭터 전환">
       캐릭터: 엘프
+    </button>
+    <button id="btn-friends-hud" type="button" class="glass-pill ctrl-btn px-2.5 sm:px-3 py-1.5 rounded-full text-emerald-100 text-[11px] font-extrabold flex items-center gap-1.5 whitespace-nowrap" aria-label="광장 접속 중인 친구들 보기">
+      <span id="friends-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]"></span>
+      <span id="friends-count-label">1명</span>
     </button>
   </div>
 
@@ -368,6 +373,15 @@
     <button id="btn-bgm-toggle" type="button" class="px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-300 border border-white/15 hover:text-white">🔇 캐롤 켜기</button>
   </div>
 
+  <!-- 3-2) 1인칭 카메라 조작 방향 (PC / 모바일 좌우·상하 반전 설정) -->
+  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5">
+    <div id="menu-fpv-cam-title" class="text-[11px] font-extrabold text-amber-200 mb-1.5">🎥 1인칭 시점 방향</div>
+    <div class="grid grid-cols-2 gap-1.5">
+      <button id="btn-fpv-inv-x" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-200 border border-white/15 hover:text-white">좌우: 일반</button>
+      <button id="btn-fpv-inv-y" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-200 border border-white/15 hover:text-white">상하: 일반</button>
+    </div>
+  </div>
+
   <!-- 4) 광장 포토 모드 (UI 숨기고 3D 인증샷 촬영) -->
   <div class="rounded-xl bg-amber-500/10 border border-amber-300/25 p-2.5 mb-3 flex items-center justify-between gap-2">
     <div class="min-w-0">
@@ -387,7 +401,14 @@
       <p>• <b>이동</b>: 좌하단 조이스틱 또는 키보드 <b>WASD / 방향키</b></p>
       <p>• <b>시점 회전</b>: 화면을 한 손가락(마우스)으로 상하좌우 드래그 (바닥 로우앵글 ~ 하늘 뷰)</p>
       <p>• <b>줌인 · 줌아웃</b>: 두 손가락 핀치 또는 마우스 휠</p>
-      <p>• <b>1인칭 시점</b>: 상단 <b>👁️ 1인칭</b> 버튼으로 내 캐릭터 눈높이 전환</p>
+      <p>• <b>1인칭 시점</b>: 상단 <b>👁️ 1인칭</b> 버튼으로 전환 (메뉴의 <b>🎥 1인칭 시점 방향</b>에서 좌우·상하 반전 가능)</p>
+    </div>
+
+    <div class="rounded-xl bg-emerald-500/10 border border-emerald-300/25 p-2.5 space-y-1">
+      <div class="font-extrabold text-emerald-200">👥 실시간 친구 만나기 &amp; 💬 말풍선</div>
+      <p>• 같은 링크로 들어온 친구들이 3D 광장에 실시간으로 함께 나타나요!</p>
+      <p>• 좌상단 <b>🟢 N명</b> 버튼에서 <b>내 닉네임 변경</b> 및 <b>📍 친구 옆으로 순간이동</b></p>
+      <p>• 우하단 <b>💬</b> 버튼으로 머리 위 실시간 말풍선 인사 나누기</p>
     </div>
 
     <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
@@ -462,6 +483,26 @@
   <div id="joy-zone" class="pointer-events-auto">
     <div id="joy-knob"></div>
   </div>
+</div>
+
+<!-- 하단 우측 광장 실시간 말풍선 채팅 -->
+<div id="plaza-chat-wrap" class="fixed bottom-5 right-4 sm:right-5 z-20 flex flex-col items-end gap-2 pointer-events-none">
+  <div id="plaza-chat-panel" class="hidden pointer-events-auto modal-card rounded-2xl p-2.5 w-[min(304px,calc(100vw-32px))] border border-emerald-300/30 shadow-2xl">
+    <div class="flex flex-wrap gap-1 mb-2">
+      <button type="button" data-quick-chat="👋 안녕!" class="quick-chat-chip px-2 py-1 rounded-lg bg-white/8 hover:bg-emerald-500/25 border border-white/10 text-[11px] font-bold text-slate-100 transition-colors">👋 안녕!</button>
+      <button type="button" data-quick-chat="🎄 메리 크리스마스!" class="quick-chat-chip px-2 py-1 rounded-lg bg-white/8 hover:bg-emerald-500/25 border border-white/10 text-[11px] font-bold text-slate-100 transition-colors">🎄 메리 크리스마스!</button>
+      <button type="button" data-quick-chat="📸 같이 사진 찍자!" class="quick-chat-chip px-2 py-1 rounded-lg bg-white/8 hover:bg-emerald-500/25 border border-white/10 text-[11px] font-bold text-slate-100 transition-colors">📸 사진 찍자!</button>
+      <button type="button" data-quick-chat="🎮 게임존 가자!" class="quick-chat-chip px-2 py-1 rounded-lg bg-white/8 hover:bg-emerald-500/25 border border-white/10 text-[11px] font-bold text-slate-100 transition-colors">🎮 게임 가자!</button>
+      <button type="button" data-quick-chat="❤️" class="quick-chat-chip px-2 py-1 rounded-lg bg-white/8 hover:bg-rose-500/25 border border-white/10 text-[11px] font-bold text-rose-200 transition-colors">❤️</button>
+    </div>
+    <form id="plaza-chat-form" class="flex items-center gap-1.5">
+      <input id="plaza-chat-input" type="text" maxlength="36" autocomplete="off" placeholder="머리 위 말풍선 입력 (36자)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-950/75 border border-white/15 focus:border-emerald-300/60 focus:outline-none text-xs text-white placeholder-slate-400" />
+      <button id="btn-plaza-chat-send" type="submit" class="ctrl-btn px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shrink-0">전송</button>
+    </form>
+  </div>
+  <button id="btn-chat-toggle" type="button" class="pointer-events-auto glass-pill ctrl-btn w-12 h-12 rounded-full flex items-center justify-center text-lg shadow-xl border border-emerald-300/35 text-emerald-100" aria-label="광장 말풍선 채팅 열기">
+    💬
+  </button>
 </div>
 
 <!-- 포토 모드 전용 하단 미니멀 컨트롤 & 셔터 플래시 -->
@@ -661,6 +702,36 @@
     <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
       <span id="hof-sync-status" class="text-[11px] text-slate-400">실시간 랭킹 동기화됨</span>
       <a id="btn-hof-play" href="./stealth.html" class="ctrl-btn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 text-slate-950 font-black text-xs no-underline whitespace-nowrap">🎮 이 게임 바로 가기</a>
+    </div>
+  </div>
+</div>
+
+<!-- 광장 실시간 접속 친구들 모달 (닉네임 변경 · 친구 위치 확인 · 옆으로 순간이동) -->
+<div id="friends-modal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="friends-modal-title">
+  <div class="modal-card w-full max-w-md max-h-[82vh] rounded-3xl p-5 sm:p-6 text-slate-100 flex flex-col border border-emerald-400/35">
+    <div class="flex items-start justify-between gap-3 mb-3.5 shrink-0">
+      <div>
+        <div class="text-[10px] font-black tracking-widest text-emerald-300 uppercase">WHOVILLE PLAZA · LIVE MULTIPLAYER</div>
+        <h2 id="friends-modal-title" class="text-base sm:text-lg font-black text-amber-100 flex items-center gap-2 mt-0.5">
+          <span>👥</span><span id="friends-title-txt">지금 광장에 있는 친구들</span>
+        </h2>
+      </div>
+      <button id="btn-friends-close" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 text-sm font-bold flex items-center justify-center" aria-label="닫기">✕</button>
+    </div>
+
+    <form id="friends-nick-form" class="rounded-2xl bg-white/5 border border-white/10 p-3 mb-3.5 shrink-0">
+      <label id="friends-nick-label" for="friends-nick-input" class="block text-[11px] font-extrabold text-amber-200 mb-1.5">🏷️ 내 광장 닉네임 (친구 머리 위에 표시돼요)</label>
+      <div class="flex items-center gap-1.5">
+        <input id="friends-nick-input" type="text" maxlength="12" autocomplete="off" placeholder="예: 은별, 산타요정" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-slate-950/75 border border-white/15 focus:border-emerald-300/60 focus:outline-none text-xs text-white placeholder-slate-400" />
+        <button id="btn-friends-nick-save" type="submit" class="ctrl-btn px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shrink-0">저장</button>
+      </div>
+    </form>
+
+    <div id="friends-list" class="modal-scroll flex-1 overflow-y-auto space-y-2 pr-1 text-xs"></div>
+
+    <div class="mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between gap-2 shrink-0 text-[11px] text-slate-400">
+      <span id="friends-sync-status">Firebase 실시간 광장 연결 중...</span>
+      <span id="friends-total-badge" class="font-extrabold text-emerald-200">1명 접속</span>
     </div>
   </div>
 </div>
@@ -1113,6 +1184,112 @@
         active = false;
         if (unsub) unsub();
       };
+    },
+    subscribePresence(mapId, onData, onError) {
+      let active = true;
+      let unsub = null;
+      readyPromise.then(() => {
+        if (!active || !db) return;
+        const path = 'maps/' + mapId + '/presence';
+        const q = query(
+          collection(db, 'maps', mapId, 'presence'),
+          where('mapId', '==', mapId),
+          limit(30)
+        );
+        unsub = onSnapshot(
+          q,
+          (snap) => {
+            const list = [];
+            snap.forEach((docSnap) => {
+              const d = docSnap.data() || {};
+              const ts = d.updatedAt && typeof d.updatedAt.toMillis === 'function'
+                ? d.updatedAt.toMillis()
+                : Date.now();
+              list.push({
+                sessionId: String(d.sessionId || docSnap.id),
+                uid: String(d.uid || 'guest'),
+                nickname: String(d.nickname || '광장 여행자'),
+                avatar: ['elf', 'santa', 'grinch'].includes(d.avatar) ? d.avatar : 'elf',
+                x: typeof d.x === 'number' && Number.isFinite(d.x) ? d.x : 0,
+                z: typeof d.z === 'number' && Number.isFinite(d.z) ? d.z : 9.5,
+                angle: typeof d.angle === 'number' && Number.isFinite(d.angle) ? d.angle : Math.PI,
+                emote: ['none', 'wave', 'dance', 'lie', 'sit'].includes(d.emote) ? d.emote : 'none',
+                chatText: String(d.chatText || ''),
+                chatSeq: typeof d.chatSeq === 'number' ? d.chatSeq : 0,
+                updatedAtMs: ts,
+                hasPendingWrites: Boolean(docSnap.metadata && docSnap.metadata.hasPendingWrites)
+              });
+            });
+            try { if (onData) onData(list, true); } catch (_) {}
+          },
+          (err) => {
+            try {
+              handleFirestoreError(err, OperationType.LIST, path);
+            } catch (wrapped) {
+              if (onError) onError(wrapped);
+            }
+          }
+        );
+      }).catch((err) => {
+        if (onError) onError(err);
+      });
+      return () => {
+        active = false;
+        if (unsub) {
+          try { unsub(); } catch (_) {}
+        }
+      };
+    },
+    async upsertPresence(mapId, sessionId, payload) {
+      await readyPromise;
+      if (!db) return;
+      const user = auth ? auth.currentUser : null;
+      if (user && !user.emailVerified) return;
+      const uid = user ? user.uid : 'guest';
+      const safeSid = String(sessionId || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64);
+      if (!safeSid) return;
+      const safeNick = String((payload && payload.nickname) || '광장 여행자').trim().slice(0, 12) || '광장 여행자';
+      const safeAvatar = ['elf', 'santa', 'grinch'].includes(payload && payload.avatar) ? payload.avatar : 'elf';
+      const clampNum = (v, mn, mx) => Math.max(mn, Math.min(mx, Number.isFinite(v) ? v : 0));
+      let ang = Number(payload && payload.angle) || 0;
+      while (ang > Math.PI) ang -= Math.PI * 2;
+      while (ang < -Math.PI) ang += Math.PI * 2;
+      const safeEmote = ['none', 'wave', 'dance', 'lie', 'sit'].includes(payload && payload.emote) ? payload.emote : 'none';
+      const safeChat = String((payload && payload.chatText) || '').trim().slice(0, 36);
+      const safeSeq = Math.max(0, Math.min(999999, Math.floor(Number(payload && payload.chatSeq) || 0)));
+      const path = 'maps/' + mapId + '/presence/' + safeSid;
+      try {
+        await setDoc(doc(db, 'maps', mapId, 'presence', safeSid), {
+          mapId: mapId,
+          sessionId: safeSid,
+          uid: uid,
+          nickname: safeNick,
+          avatar: safeAvatar,
+          x: Math.round(clampNum(Number(payload && payload.x), -28, 28) * 100) / 100,
+          z: Math.round(clampNum(Number(payload && payload.z), -28, 28) * 100) / 100,
+          angle: Math.round(clampNum(ang, -6.4, 6.4) * 1000) / 1000,
+          emote: safeEmote,
+          chatText: safeChat,
+          chatSeq: safeSeq,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+    },
+    async removePresence(mapId, sessionId) {
+      await readyPromise;
+      if (!db) return;
+      const user = auth ? auth.currentUser : null;
+      if (user && !user.emailVerified) return;
+      const safeSid = String(sessionId || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64);
+      if (!safeSid) return;
+      const path = 'maps/' + mapId + '/presence/' + safeSid;
+      try {
+        await deleteDoc(doc(db, 'maps', mapId, 'presence', safeSid));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, path);
+      }
     }
   };
   window.dispatchEvent(new CustomEvent('whoville:firebase-ready'));
@@ -4790,7 +4967,14 @@ try {
   // =========================================================
   // 11. 둥글둥글 귀여운 플레이어 캐릭터 (관절 리깅 + 5종 모션 지원)
   // =========================================================
-  const player = { x: 0, z: 9.5, r: 0.3, angle: Math.PI, bob: 0 };
+  // 친구와 같은 광장 입구(거대 트리 정면)에 나란히 스폰 (겹치지 않게 살짝만 랜덤 분산)
+  const player = {
+    x: (Math.random() - 0.5) * 2.4,
+    z: 9.4 + (Math.random() - 0.5) * 1.4,
+    r: 0.3,
+    angle: Math.PI,
+    bob: 0
+  };
   const playerGroup = new THREE.Group();
 
   const eyeGeo = new THREE.SphereGeometry(0.036, 8, 8);
@@ -5296,6 +5480,54 @@ try {
   const MIN_FPV_PITCH = -0.82;
   const MAX_FPV_PITCH = 1.25;
 
+  // 1인칭 마우스/터치 시점 반전 설정 (PC 마우스는 기본 '일반(FPS)', 터치는 '반전(드래그)', 메뉴에서 자유 전환)
+  const FPV_INV_X_KEY = 'whoville_fpv_invert_x';
+  const FPV_INV_Y_KEY = 'whoville_fpv_invert_y';
+  const isTouchDeviceDefault = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  let fpvInvertX = isTouchDeviceDefault;
+  let fpvInvertY = false;
+  try {
+    const sx = localStorage.getItem(FPV_INV_X_KEY);
+    const sy = localStorage.getItem(FPV_INV_Y_KEY);
+    if (sx === '1' || sx === '0') fpvInvertX = (sx === '1');
+    if (sy === '1' || sy === '0') fpvInvertY = (sy === '1');
+  } catch (_) {}
+
+  const btnFpvInvX = document.getElementById('btn-fpv-inv-x');
+  const btnFpvInvY = document.getElementById('btn-fpv-inv-y');
+
+  function syncFpvInvertButtons() {
+    const onCls = 'px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-amber-400/20 text-amber-100 border border-amber-300/50';
+    const offCls = 'px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-200 border border-white/15 hover:text-white';
+    if (btnFpvInvX) {
+      btnFpvInvX.textContent = fpvInvertX ? T('좌우: 반전', 'Invert X: ON') : T('좌우: 일반', 'Invert X: OFF');
+      btnFpvInvX.className = fpvInvertX ? onCls : offCls;
+    }
+    if (btnFpvInvY) {
+      btnFpvInvY.textContent = fpvInvertY ? T('상하: 반전', 'Invert Y: ON') : T('상하: 일반', 'Invert Y: OFF');
+      btnFpvInvY.className = fpvInvertY ? onCls : offCls;
+    }
+  }
+  if (btnFpvInvX) {
+    btnFpvInvX.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btnFpvInvX.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fpvInvertX = !fpvInvertX;
+      try { localStorage.setItem(FPV_INV_X_KEY, fpvInvertX ? '1' : '0'); } catch (_) {}
+      syncFpvInvertButtons();
+    });
+  }
+  if (btnFpvInvY) {
+    btnFpvInvY.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btnFpvInvY.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fpvInvertY = !fpvInvertY;
+      try { localStorage.setItem(FPV_INV_Y_KEY, fpvInvertY ? '1' : '0'); } catch (_) {}
+      syncFpvInvertButtons();
+    });
+  }
+  syncFpvInvertButtons();
+
   const MIN_FPV_FOV = 34;
   const MAX_FPV_FOV = 78;
   let targetFov = getResponsiveBaseFov();
@@ -5521,7 +5753,16 @@ try {
   });
 
   window.addEventListener('keydown', (e) => {
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
     if (e.code === 'Escape') {
+      if (isTyping && document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+      if (plazaChatPanel && !plazaChatPanel.classList.contains('hidden')) {
+        plazaChatPanel.classList.add('hidden');
+        return;
+      }
       if (isPhotoMode) {
         setPhotoMode(false);
         return;
@@ -5535,8 +5776,8 @@ try {
         return;
       }
     }
-    if (isAnyModalOpen()) return;
-    if (e.code === 'KeyP' && !e.repeat && document.activeElement && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+    if (isTyping || isAnyModalOpen()) return;
+    if (e.code === 'KeyP' && !e.repeat) {
       setPhotoMode(!isPhotoMode);
       return;
     }
@@ -5649,8 +5890,10 @@ try {
       lieYawOff = Math.max(-1.35, Math.min(1.35, lieYawOff - dx * 0.0045));
       liePitchOff = Math.max(-0.28, Math.min(0.55, liePitchOff - dy * 0.0042));
     } else if (isFirstPerson) {
-      targetCamYaw += dx * 0.0052;
-      targetFpvPitch = Math.max(MIN_FPV_PITCH, Math.min(MAX_FPV_PITCH, targetFpvPitch - dy * 0.0052));
+      const xSign = fpvInvertX ? 1 : -1;
+      const ySign = fpvInvertY ? 1 : -1;
+      targetCamYaw += dx * 0.0052 * xSign;
+      targetFpvPitch = Math.max(MIN_FPV_PITCH, Math.min(MAX_FPV_PITCH, targetFpvPitch + dy * 0.0052 * ySign));
     } else {
       targetCamYaw -= dx * 0.0055;
       targetCamPitch = Math.max(MIN_CAM_PITCH, Math.min(MAX_CAM_PITCH, targetCamPitch + dy * 0.0058));
@@ -5737,12 +5980,24 @@ try {
   const btnHofPlay = document.getElementById('btn-hof-play');
   let activeHofMapId = 'stealth-village';
 
+  const friendsModal = document.getElementById('friends-modal');
+  const friendsListEl = document.getElementById('friends-list');
+  const btnFriendsHud = document.getElementById('btn-friends-hud');
+  const btnFriendsClose = document.getElementById('btn-friends-close');
+  const friendsNickForm = document.getElementById('friends-nick-form');
+  const friendsNickInput = document.getElementById('friends-nick-input');
+  const plazaChatPanel = document.getElementById('plaza-chat-panel');
+  const btnChatToggle = document.getElementById('btn-chat-toggle');
+  const plazaChatForm = document.getElementById('plaza-chat-form');
+  const plazaChatInput = document.getElementById('plaza-chat-input');
+
   function isAnyModalOpen() {
     return (wishModal && !wishModal.classList.contains('hidden')) ||
            (boardModal && !boardModal.classList.contains('hidden')) ||
            (worryModal && !worryModal.classList.contains('hidden')) ||
            (fortuneModal && !fortuneModal.classList.contains('hidden')) ||
-           (hofModal && !hofModal.classList.contains('hidden'));
+           (hofModal && !hofModal.classList.contains('hidden')) ||
+           (friendsModal && !friendsModal.classList.contains('hidden'));
   }
 
   function closeAllModals() {
@@ -5751,6 +6006,7 @@ try {
     if (worryModal) worryModal.classList.add('hidden');
     if (fortuneModal) fortuneModal.classList.add('hidden');
     if (hofModal) hofModal.classList.add('hidden');
+    if (friendsModal) friendsModal.classList.add('hidden');
     if (wishFormError) wishFormError.classList.add('hidden');
   }
 
@@ -6399,6 +6655,749 @@ try {
     });
   }
 
+  // ---------------------------------------------------------
+  // 14-B2. 실시간 멀티플레이어 광장 프레즌스 (친구와 같은 광장에서 만나기!)
+  // ---------------------------------------------------------
+  const PRESENCE_STALE_MS = 55000;
+  const PRESENCE_MOVE_INTERVAL_MS = 900;
+  const PRESENCE_HEARTBEAT_MS = 20000;
+  const AVATAR_EMOJI_MAP = { elf: '🧝', santa: '🎅', grinch: '🤢' };
+
+  function makeSessionId(prefix) {
+    const rnd = Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 8) || 'x';
+    return (prefix || 'vis') + '_' + Date.now().toString(36) + '_' + rnd;
+  }
+
+  let myPresenceSessionId = '';
+  let myPresenceUidKey = 'guest';
+  try {
+    myPresenceSessionId = sessionStorage.getItem('whoville_plaza_sid') || '';
+  } catch (_) {}
+  if (!myPresenceSessionId || !/^[a-zA-Z0-9_\-]{4,64}$/.test(myPresenceSessionId)) {
+    myPresenceSessionId = makeSessionId('g');
+    try { sessionStorage.setItem('whoville_plaza_sid', myPresenceSessionId); } catch (_) {}
+  }
+
+  let myChatText = '';
+  let myChatSeq = 0;
+  let localChatBubbleTimer = 0;
+  let presenceLiveSynced = false;
+  let presenceInitialLoaded = false;
+  let lastPresencePushAt = 0;
+  let lastSentX = player.x;
+  let lastSentZ = player.z;
+  let lastSentAngle = player.angle;
+  let lastSentAvatar = characterMode;
+  let lastSentEmote = 'none';
+  let lastSentNick = '';
+  let lastSentChatSeq = 0;
+  let presencePushInFlight = false;
+  let presenceNeedsResend = false;
+
+  const remoteFriends = new Map(); // sessionId -> { group, rigs, activeAvatar, footRing, nameSprite, nameTex, chatSprite, chatTex, ... }
+
+  function getMyPlazaNickname() {
+    const prof = loadSharedProfile();
+    const saved = String(prof.nickname || '').trim();
+    if (saved) return saved.slice(0, 12);
+    const fbUser = window.__whovilleFirebase && window.__whovilleFirebase.getCurrentUser
+      ? window.__whovilleFirebase.getCurrentUser()
+      : null;
+    if (fbUser && fbUser.displayName) {
+      return String(fbUser.displayName).trim().slice(0, 12);
+    }
+    const base = isEn() ? characterLabelsEn[characterMode] : characterLabels[characterMode];
+    const tag = myPresenceSessionId.slice(-3).toUpperCase();
+    return (base + '#' + tag).slice(0, 12);
+  }
+
+  function createNameplateSprite(name, avatar) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 112;
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(2.05, 0.45, 1);
+    sp.position.set(0, 2.26, 0);
+    sp.renderOrder = 15;
+    drawNameplateCanvas(c, name, avatar);
+    tex.needsUpdate = true;
+    return { sprite: sp, canvas: c, tex: tex };
+  }
+
+  function drawNameplateCanvas(c, name, avatar) {
+    const g = c.getContext('2d');
+    const W = c.width, H = c.height;
+    g.clearRect(0, 0, W, H);
+    const label = (AVATAR_EMOJI_MAP[avatar] || '🧝') + ' ' + String(name || '광장 여행자').slice(0, 12);
+    g.font = '800 38px "Noto Sans KR", "Trebuchet MS", sans-serif';
+    const textW = Math.min(W - 84, g.measureText(label).width);
+    const pillW = Math.max(180, textW + 78);
+    const pillH = 74;
+    const px = (W - pillW) / 2;
+    const py = (H - pillH) / 2;
+    const r = pillH / 2;
+
+    g.fillStyle = 'rgba(10, 16, 30, 0.84)';
+    g.beginPath();
+    g.moveTo(px + r, py);
+    g.lineTo(px + pillW - r, py);
+    g.arcTo(px + pillW, py, px + pillW, py + r, r);
+    g.arcTo(px + pillW, py + pillH, px + pillW - r, py + pillH, r);
+    g.lineTo(px + r, py + pillH);
+    g.arcTo(px, py + pillH, px, py + pillH - r, r);
+    g.arcTo(px, py, px + r, py, r);
+    g.closePath();
+    g.fill();
+
+    g.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+    g.lineWidth = 4;
+    g.stroke();
+
+    // 초록 온라인 점
+    g.fillStyle = '#34d399';
+    g.beginPath();
+    g.arc(px + 28, H / 2, 8.5, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = '#f8fafc';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(label, W / 2 + 10, H / 2 + 2);
+  }
+
+  function createChatBubbleSprite() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 148;
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(2.55, 0.74, 1);
+    sp.position.set(0, 2.86, 0);
+    sp.visible = false;
+    sp.renderOrder = 18;
+    return { sprite: sp, canvas: c, tex: tex };
+  }
+
+  function drawChatBubbleCanvas(c, text) {
+    const g = c.getContext('2d');
+    const W = c.width, H = c.height;
+    g.clearRect(0, 0, W, H);
+    const clean = String(text || '').trim().slice(0, 36);
+    if (!clean) return;
+
+    g.font = '800 32px "Noto Sans KR", "Trebuchet MS", sans-serif';
+    // 18자 넘으면 2줄 래핑
+    const lines = [];
+    if (clean.length > 18) {
+      lines.push(clean.slice(0, 18));
+      lines.push(clean.slice(18, 36));
+    } else {
+      lines.push(clean);
+    }
+    const maxLineW = Math.max.apply(null, lines.map((ln) => g.measureText(ln).width));
+    const boxW = Math.max(150, Math.min(W - 28, maxLineW + 52));
+    const boxH = lines.length > 1 ? 104 : 74;
+    const bx = (W - boxW) / 2;
+    const by = H - boxH - 22;
+    const br = 22;
+
+    g.fillStyle = 'rgba(255, 253, 245, 0.96)';
+    g.beginPath();
+    g.moveTo(bx + br, by);
+    g.lineTo(bx + boxW - br, by);
+    g.arcTo(bx + boxW, by, bx + boxW, by + br, br);
+    g.arcTo(bx + boxW, by + boxH, bx + boxW - br, by + boxH, br);
+    g.lineTo(W / 2 + 12, by + boxH);
+    g.lineTo(W / 2, by + boxH + 16);
+    g.lineTo(W / 2 - 12, by + boxH);
+    g.lineTo(bx + br, by + boxH);
+    g.arcTo(bx, by + boxH, bx, by + boxH - br, br);
+    g.arcTo(bx, by, bx + br, by, br);
+    g.closePath();
+    g.fill();
+
+    g.strokeStyle = '#f59e0b';
+    g.lineWidth = 4;
+    g.stroke();
+
+    g.fillStyle = '#0f172a';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    if (lines.length === 1) {
+      g.fillText(lines[0], W / 2, by + boxH / 2 + 2);
+    } else {
+      g.fillText(lines[0], W / 2, by + 33);
+      g.fillText(lines[1], W / 2, by + 72);
+    }
+  }
+
+  // 내 캐릭터 머리 위 말풍선 스프라이트
+  const localChatBubble = createChatBubbleSprite();
+  localChatBubble.sprite.position.set(0, 2.55, 0);
+  playerGroup.add(localChatBubble.sprite);
+
+  function showLocalChatBubble(text) {
+    drawChatBubbleCanvas(localChatBubble.canvas, text);
+    localChatBubble.tex.needsUpdate = true;
+    localChatBubble.sprite.visible = Boolean(text && text.trim());
+    localChatBubbleTimer = text && text.trim() ? 6.0 : 0;
+  }
+
+  function createRemoteFriendEntity(data) {
+    const group = new THREE.Group();
+    group.position.set(data.x, 0, data.z);
+    group.rotation.y = data.angle;
+
+    // 발밑 은은한 멀티플레이어 친구 식별 링
+    const ringGeo = new THREE.RingGeometry(0.46, 0.58, 28);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const footRing = new THREE.Mesh(ringGeo, ringMat);
+    footRing.rotation.x = -Math.PI / 2;
+    footRing.position.y = 0.08;
+    group.add(footRing);
+
+    const rigs = {};
+    function ensureRig(av) {
+      if (rigs[av]) return rigs[av];
+      const built = av === 'santa' ? makeSanta() : (av === 'grinch' ? makeGrinch() : makeElf());
+      group.add(built.group);
+      rigs[av] = built;
+      return built;
+    }
+
+    const activeAv = ['elf', 'santa', 'grinch'].includes(data.avatar) ? data.avatar : 'elf';
+    ensureRig(activeAv);
+
+    const nameObj = createNameplateSprite(data.nickname, activeAv);
+    const chatObj = createChatBubbleSprite();
+    group.add(nameObj.sprite, chatObj.sprite);
+    scene.add(group);
+
+    return {
+      sessionId: data.sessionId,
+      group: group,
+      rigs: rigs,
+      ensureRig: ensureRig,
+      activeAvatar: activeAv,
+      footRing: footRing,
+      nameObj: nameObj,
+      chatObj: chatObj,
+      nickname: data.nickname,
+      x: data.x,
+      z: data.z,
+      angle: data.angle,
+      targetX: data.x,
+      targetZ: data.z,
+      targetAngle: data.angle,
+      emote: data.emote || 'none',
+      emoteTime: 0,
+      walkBob: Math.random() * 6.28,
+      lastChatSeq: data.chatSeq || 0,
+      chatTimer: 0,
+      lastSeenAt: Date.now(),
+      serverUpdatedAtMs: data.updatedAtMs || Date.now()
+    };
+  }
+
+  function disposeRemoteFriendEntity(ent) {
+    if (!ent) return;
+    scene.remove(ent.group);
+    try {
+      ent.nameObj.tex.dispose();
+      ent.chatObj.tex.dispose();
+      ent.footRing.geometry.dispose();
+      ent.footRing.material.dispose();
+    } catch (_) {}
+  }
+
+  function updateFriendsHudCount() {
+    const total = 1 + remoteFriends.size;
+    const lbl = document.getElementById('friends-count-label');
+    if (lbl) lbl.textContent = isEn() ? (total + ' online') : (total + '명');
+    const badge = document.getElementById('friends-total-badge');
+    if (badge) badge.textContent = isEn() ? (total + ' in Plaza') : (total + '명 접속 중');
+    const dot = document.getElementById('friends-live-dot');
+    if (dot) {
+      dot.className = remoteFriends.size > 0
+        ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,1)] animate-pulse'
+        : 'w-2 h-2 rounded-full bg-emerald-400/80 shadow-[0_0_6px_rgba(52,211,153,0.75)]';
+    }
+  }
+
+  function teleportToFriend(sessionId) {
+    const ent = remoteFriends.get(sessionId);
+    if (!ent) return;
+    stopEmote();
+    // 친구 앞 1.45m 지점 중 충돌 없는 안전한 곳으로 이동
+    const offsets = [
+      [1.45, 0], [-1.45, 0], [0, 1.45], [0, -1.45],
+      [1.15, 1.15], [-1.15, 1.15], [1.15, -1.15], [-1.15, -1.15]
+    ];
+    let destX = ent.x;
+    let destZ = ent.z;
+    for (let i = 0; i < offsets.length; i++) {
+      const tx = ent.x + offsets[i][0];
+      const tz = ent.z + offsets[i][1];
+      if (!hitsAny(tx, tz, player.r + 0.1)) {
+        destX = tx;
+        destZ = tz;
+        break;
+      }
+    }
+    player.x = destX;
+    player.z = destZ;
+    player.angle = Math.atan2(ent.x - player.x, ent.z - player.z);
+    closeAllModals();
+    syncMyPresence(true);
+    showSkyToast(
+      T('✨ ' + ent.nickname + '님 옆으로 순간이동했어요!', '✨ Teleported right next to ' + ent.nickname + '!'),
+      3.0
+    );
+  }
+
+  function renderFriendsModalList() {
+    if (!friendsListEl) return;
+    while (friendsListEl.firstChild) friendsListEl.removeChild(friendsListEl.firstChild);
+
+    const myNick = getMyPlazaNickname();
+    const stEl = document.getElementById('friends-sync-status');
+    if (stEl) {
+      stEl.textContent = presenceLiveSynced
+        ? T('Firebase 실시간 광장 연결됨', 'Firebase Live Plaza Connected')
+        : T('실시간 광장 연결 중...', 'Connecting to Live Plaza...');
+    }
+
+    // 나 자신 카드 (최상단)
+    const meCard = document.createElement('div');
+    meCard.className = 'flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-amber-400/12 border border-amber-300/30';
+    const meLeft = document.createElement('div');
+    meLeft.className = 'flex items-center gap-2 min-w-0';
+    const meAv = document.createElement('span');
+    meAv.className = 'text-base leading-none';
+    meAv.textContent = AVATAR_EMOJI_MAP[characterMode] || '🧝';
+    const meName = document.createElement('span');
+    meName.className = 'font-extrabold text-amber-100 truncate';
+    meName.textContent = myNick;
+    const meTag = document.createElement('span');
+    meTag.className = 'px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-200 text-[10px] font-black shrink-0';
+    meTag.textContent = T('나', 'YOU');
+    meLeft.appendChild(meAv);
+    meLeft.appendChild(meName);
+    meLeft.appendChild(meTag);
+    meCard.appendChild(meLeft);
+    friendsListEl.appendChild(meCard);
+
+    if (remoteFriends.size === 0) {
+      const emp = document.createElement('div');
+      emp.className = 'py-6 px-3 text-center text-slate-300/90 leading-relaxed bg-white/5 rounded-2xl border border-white/10';
+      emp.textContent = T(
+        '지금은 나 혼자 광장을 산책 중이에요! 같은 링크로 친구가 들어오면 바로 여기에 뜨고, 눈앞에서 만날 수 있어요 🎄',
+        'You are exploring solo right now! Share the link—when friends join, they appear right here and in the 3D plaza 🎄'
+      );
+      friendsListEl.appendChild(emp);
+      return;
+    }
+
+    remoteFriends.forEach((ent) => {
+      const card = document.createElement('div');
+      card.className = 'flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-white/5 border border-emerald-300/20';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2 min-w-0';
+      const dot = document.createElement('span');
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+      const av = document.createElement('span');
+      av.className = 'text-base leading-none';
+      av.textContent = AVATAR_EMOJI_MAP[ent.activeAvatar] || '🧝';
+      const info = document.createElement('div');
+      info.className = 'min-w-0';
+      const nm = document.createElement('div');
+      nm.className = 'font-extrabold text-slate-100 truncate';
+      nm.textContent = ent.nickname;
+      const dist = Math.round(Math.hypot(ent.x - player.x, ent.z - player.z));
+      const sub = document.createElement('div');
+      sub.className = 'text-[10px] text-slate-400';
+      sub.textContent = T('나와 거리 약 ' + dist + 'm', '~' + dist + 'm away');
+      info.appendChild(nm);
+      info.appendChild(sub);
+      left.appendChild(dot);
+      left.appendChild(av);
+      left.appendChild(info);
+
+      const tpBtn = document.createElement('button');
+      tpBtn.type = 'button';
+      tpBtn.className = 'ctrl-btn px-2.5 py-1.5 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/35 border border-emerald-300/45 text-emerald-100 font-extrabold text-[11px] whitespace-nowrap shrink-0';
+      tpBtn.textContent = T('📍 옆으로 이동', '📍 Meet');
+      tpBtn.addEventListener('click', () => teleportToFriend(ent.sessionId));
+
+      card.appendChild(left);
+      card.appendChild(tpBtn);
+      friendsListEl.appendChild(card);
+    });
+  }
+
+  function openFriendsModal() {
+    closeAllModals();
+    setGuideOpen(false);
+    resetAllInput();
+    if (friendsNickInput) {
+      const prof = loadSharedProfile();
+      const fbUser = window.__whovilleFirebase && window.__whovilleFirebase.getCurrentUser
+        ? window.__whovilleFirebase.getCurrentUser()
+        : null;
+      friendsNickInput.value = String(prof.nickname || (fbUser && fbUser.displayName) || '').slice(0, 12);
+    }
+    renderFriendsModalList();
+    if (friendsModal) friendsModal.classList.remove('hidden');
+  }
+
+  function syncMyPresence(force) {
+    if (!presenceReady) return;
+    const fb = window.__whovilleFirebase;
+    if (!fb || !fb.upsertPresence) return;
+    const nowMs = Date.now();
+    const curEmote = activeEmote || 'none';
+    const curNick = getMyPlazaNickname();
+    const moved = Math.hypot(player.x - lastSentX, player.z - lastSentZ);
+    const turned = Math.abs(normalizeAngle(player.angle - lastSentAngle));
+    const stateChanged =
+      characterMode !== lastSentAvatar ||
+      curEmote !== lastSentEmote ||
+      curNick !== lastSentNick ||
+      myChatSeq !== lastSentChatSeq;
+
+    if (!force && !stateChanged) {
+      const elapsed = nowMs - lastPresencePushAt;
+      if (moved < 0.4 && turned < 0.35 && elapsed < PRESENCE_HEARTBEAT_MS) return;
+      if (elapsed < PRESENCE_MOVE_INTERVAL_MS) return;
+    }
+
+    if (presencePushInFlight) {
+      if (force || stateChanged) presenceNeedsResend = true;
+      return;
+    }
+
+    presencePushInFlight = true;
+    lastPresencePushAt = nowMs;
+    lastSentX = player.x;
+    lastSentZ = player.z;
+    lastSentAngle = player.angle;
+    lastSentAvatar = characterMode;
+    lastSentEmote = curEmote;
+    lastSentNick = curNick;
+    lastSentChatSeq = myChatSeq;
+
+    fb.upsertPresence(CURRENT_MAP_ID, myPresenceSessionId, {
+      nickname: curNick,
+      avatar: characterMode,
+      x: player.x,
+      z: player.z,
+      angle: player.angle,
+      emote: curEmote,
+      chatText: myChatText,
+      chatSeq: myChatSeq
+    }).catch(() => {}).finally(() => {
+      presencePushInFlight = false;
+      if (presenceNeedsResend) {
+        presenceNeedsResend = false;
+        syncMyPresence(true);
+      }
+    });
+  }
+
+  function sendPlazaChatMessage(rawText) {
+    const text = String(rawText || '').trim().slice(0, 36);
+    if (!text) return;
+    myChatText = text;
+    myChatSeq = (myChatSeq + 1) % 999999;
+    showLocalChatBubble(text);
+    syncMyPresence(true);
+  }
+
+  function handlePresenceSnapshot(rows, synced) {
+    if (synced) presenceLiveSynced = true;
+    const nowMs = Date.now();
+    const seenIds = new Set();
+
+    (rows || []).forEach((row) => {
+      if (!row || !row.sessionId || row.sessionId === myPresenceSessionId) return;
+      // 서버 타임스탬프 기준 55초 초과 유령 세션은 제외
+      const ageMs = nowMs - (row.updatedAtMs || nowMs);
+      if (ageMs > PRESENCE_STALE_MS) return;
+
+      seenIds.add(row.sessionId);
+      let ent = remoteFriends.get(row.sessionId);
+      if (!ent) {
+        ent = createRemoteFriendEntity(row);
+        remoteFriends.set(row.sessionId, ent);
+        if (presenceInitialLoaded) {
+          showSkyToast(
+            T('🎉 ' + (AVATAR_EMOJI_MAP[ent.activeAvatar] || '🧝') + ' ' + ent.nickname + '님이 광장에 들어왔어요!', '🎉 ' + (AVATAR_EMOJI_MAP[ent.activeAvatar] || '🧝') + ' ' + ent.nickname + ' joined the Plaza!'),
+            3.4
+          );
+        }
+      } else {
+        ent.targetX = row.x;
+        ent.targetZ = row.z;
+        ent.targetAngle = row.angle;
+        ent.emote = row.emote || 'none';
+        ent.lastSeenAt = nowMs;
+        ent.serverUpdatedAtMs = row.updatedAtMs || nowMs;
+
+        if (row.avatar !== ent.activeAvatar) {
+          ent.activeAvatar = row.avatar;
+          ent.ensureRig(row.avatar);
+          Object.keys(ent.rigs).forEach((k) => { ent.rigs[k].group.visible = (k === row.avatar); });
+          drawNameplateCanvas(ent.nameObj.canvas, row.nickname, row.avatar);
+          ent.nameObj.tex.needsUpdate = true;
+        } else if (row.nickname !== ent.nickname) {
+          ent.nickname = row.nickname;
+          drawNameplateCanvas(ent.nameObj.canvas, row.nickname, ent.activeAvatar);
+          ent.nameObj.tex.needsUpdate = true;
+        }
+        ent.nickname = row.nickname;
+
+        if (row.chatSeq && row.chatSeq !== ent.lastChatSeq && row.chatText) {
+          ent.lastChatSeq = row.chatSeq;
+          drawChatBubbleCanvas(ent.chatObj.canvas, row.chatText);
+          ent.chatObj.tex.needsUpdate = true;
+          ent.chatObj.sprite.visible = true;
+          ent.chatTimer = 6.0;
+        }
+      }
+    });
+
+    // 사라졌거나 만료된 원격 친구 제거
+    Array.from(remoteFriends.keys()).forEach((sid) => {
+      if (!seenIds.has(sid)) {
+        disposeRemoteFriendEntity(remoteFriends.get(sid));
+        remoteFriends.delete(sid);
+      }
+    });
+
+    presenceInitialLoaded = true;
+    updateFriendsHudCount();
+    if (friendsModal && !friendsModal.classList.contains('hidden')) {
+      renderFriendsModalList();
+    }
+  }
+
+  function updateMultiplayerFriends(dt, nowMs) {
+    // 1) 내 위치·모션·하트비트 스마트 동기화
+    syncMyPresence(false);
+
+    // 2) 내 머리 위 말풍선 타이머
+    if (localChatBubbleTimer > 0) {
+      localChatBubbleTimer -= dt;
+      if (localChatBubbleTimer <= 0) {
+        localChatBubble.sprite.visible = false;
+      }
+    }
+
+    // 3) 원격 친구들 부드러운 보간 + 걷기/모션 애니메이션 + 유령 세션 정리
+    let prunedAny = false;
+    remoteFriends.forEach((ent, sid) => {
+      if (Date.now() - ent.lastSeenAt > PRESENCE_STALE_MS + 10000) {
+        disposeRemoteFriendEntity(ent);
+        remoteFriends.delete(sid);
+        prunedAny = true;
+        return;
+      }
+
+      const dx = ent.targetX - ent.x;
+      const dz = ent.targetZ - ent.z;
+      const dist = Math.hypot(dx, dz);
+      const posLerp = Math.min(1, dt * 6.5);
+      ent.x += dx * posLerp;
+      ent.z += dz * posLerp;
+      ent.angle += normalizeAngle(ent.targetAngle - ent.angle) * Math.min(1, dt * 8.0);
+
+      const rig = ent.rigs[ent.activeAvatar];
+      let liftY = 0;
+      if (rig) {
+        const isMoving = dist > 0.06;
+        let poseRx = 0, poseRy = 0, poseY = 0;
+        let armLRx = 0, armLRz = 0, armRRx = 0, armRRz = 0;
+        let footLZ = 0, footRZ = 0;
+
+        if (ent.emote === 'wave') {
+          ent.emoteTime += dt;
+          armRRz = 2.45 + Math.sin(ent.emoteTime * 11) * 0.32;
+          armLRz = -0.18;
+        } else if (ent.emote === 'dance') {
+          ent.emoteTime += dt;
+          poseY = Math.abs(Math.sin(ent.emoteTime * 7.5)) * 0.14;
+          poseRy = Math.sin(ent.emoteTime * 4.2) * 0.45;
+          armLRz = -1.6 + Math.sin(ent.emoteTime * 7.5) * 0.45;
+          armRRz = 1.6 - Math.sin(ent.emoteTime * 7.5) * 0.45;
+        } else if (ent.emote === 'lie') {
+          poseRx = -Math.PI / 2;
+          poseY = 0.34;
+        } else if (ent.emote === 'sit') {
+          poseY = -0.22;
+          footLZ = 0.24;
+          footRZ = 0.24;
+        } else if (isMoving) {
+          ent.walkBob += dt * 11.5;
+          const sw = Math.sin(ent.walkBob);
+          liftY = Math.abs(sw) * 0.09;
+          armLRx = sw * 0.65;
+          armRRx = -sw * 0.65;
+          footLZ = -sw * 0.18;
+          footRZ = sw * 0.18;
+        } else {
+          ent.emoteTime = 0;
+          liftY = Math.sin(nowMs * 0.003 + ent.walkBob) * 0.02;
+        }
+
+        const pl = Math.min(1, dt * 11);
+        rig.poseRoot.rotation.x += (poseRx - rig.poseRoot.rotation.x) * pl;
+        rig.poseRoot.rotation.y += (poseRy - rig.poseRoot.rotation.y) * pl;
+        rig.poseRoot.position.y += (poseY - rig.poseRoot.position.y) * pl;
+        rig.armL.rotation.x += (armLRx - rig.armL.rotation.x) * pl;
+        rig.armL.rotation.z += (armLRz - rig.armL.rotation.z) * pl;
+        rig.armR.rotation.x += (armRRx - rig.armR.rotation.x) * pl;
+        rig.armR.rotation.z += (armRRz - rig.armR.rotation.z) * pl;
+        rig.footL.position.z += (footLZ - rig.footL.position.z) * pl;
+        rig.footR.position.z += (footRZ - rig.footR.position.z) * pl;
+      }
+
+      ent.group.position.set(ent.x, liftY, ent.z);
+      ent.group.rotation.y = ent.angle;
+      if (ent.footRing && ent.footRing.material) {
+        ent.footRing.material.opacity = 0.46 + Math.sin(nowMs * 0.004 + ent.walkBob) * 0.16;
+      }
+
+      if (ent.chatTimer > 0) {
+        ent.chatTimer -= dt;
+        if (ent.chatTimer <= 0) {
+          ent.chatObj.sprite.visible = false;
+        }
+      }
+    });
+    if (prunedAny) {
+      updateFriendsHudCount();
+      if (friendsModal && !friendsModal.classList.contains('hidden')) renderFriendsModalList();
+    }
+  }
+
+  let presenceSubscribed = false;
+  let presenceReady = false;
+  function initPlazaPresence() {
+    if (presenceSubscribed) return;
+    const fb = window.__whovilleFirebase;
+    if (!fb || !fb.subscribePresence) return;
+    presenceSubscribed = true;
+
+    fb.subscribePresence(CURRENT_MAP_ID, handlePresenceSnapshot, () => {});
+    const startAfterReady = () => {
+      const initUser = fb.getCurrentUser ? fb.getCurrentUser() : null;
+      const initUidKey = (initUser && initUser.emailVerified && initUser.uid) ? initUser.uid : 'guest';
+      myPresenceUidKey = initUidKey;
+      const wantPrefix = initUidKey === 'guest' ? 'g_' : 'u_';
+      if (!myPresenceSessionId.startsWith(wantPrefix)) {
+        myPresenceSessionId = makeSessionId(initUidKey === 'guest' ? 'g' : 'u');
+        try { sessionStorage.setItem('whoville_plaza_sid', myPresenceSessionId); } catch (_) {}
+      }
+      presenceReady = true;
+      syncMyPresence(true);
+
+      // 로그인/로그아웃 시 uid가 바뀌므로 이전 세션 문서를 정리하고 새 sessionId로 전환
+      fb.onAuthChange((userState) => {
+        const nextUidKey = (userState && userState.emailVerified && userState.uid) ? userState.uid : 'guest';
+        if (nextUidKey !== myPresenceUidKey) {
+          const oldSid = myPresenceSessionId;
+          myPresenceUidKey = nextUidKey;
+          myPresenceSessionId = makeSessionId(nextUidKey === 'guest' ? 'g' : 'u');
+          try { sessionStorage.setItem('whoville_plaza_sid', myPresenceSessionId); } catch (_) {}
+          if (oldSid && fb.removePresence) {
+            fb.removePresence(CURRENT_MAP_ID, oldSid).catch(() => {});
+          }
+        }
+        syncMyPresence(true);
+      });
+    };
+
+    if (fb.ready && typeof fb.ready.then === 'function') {
+      fb.ready.then(startAfterReady).catch(() => {});
+    } else {
+      startAfterReady();
+    }
+  }
+  initPlazaPresence();
+  window.addEventListener('whoville:firebase-ready', initPlazaPresence, { once: true });
+
+  // 페이지 이탈 시 내 캐릭터 정리 (best-effort)
+  window.addEventListener('pagehide', () => {
+    const fb = window.__whovilleFirebase;
+    if (fb && fb.removePresence && myPresenceSessionId && presenceReady) {
+      fb.removePresence(CURRENT_MAP_ID, myPresenceSessionId).catch(() => {});
+    }
+  });
+
+  // 친구 목록 모달 & 닉네임 변경 & 빠른 채팅 이벤트 바인딩
+  if (btnFriendsHud) {
+    btnFriendsHud.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btnFriendsHud.addEventListener('click', (e) => { e.stopPropagation(); openFriendsModal(); });
+  }
+  if (btnFriendsClose) btnFriendsClose.addEventListener('click', closeAllModals);
+  if (friendsModal) {
+    friendsModal.addEventListener('pointerdown', (e) => e.stopPropagation());
+    friendsModal.addEventListener('click', (e) => { if (e.target === friendsModal) closeAllModals(); });
+  }
+  if (friendsNickForm) {
+    friendsNickForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = String((friendsNickInput && friendsNickInput.value) || '').trim().slice(0, 12);
+      if (!raw) return;
+      saveSharedProfile({ nickname: raw, avatar: characterMode });
+      syncMyPresence(true);
+      renderFriendsModalList();
+      showSkyToast(T('🏷️ 광장 닉네임이 "' + raw + '"(으)로 변경되었어요!', '🏷️ Plaza nickname updated to "' + raw + '"!'), 2.6);
+    });
+  }
+  if (btnChatToggle && plazaChatPanel) {
+    btnChatToggle.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btnChatToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opened = !plazaChatPanel.classList.toggle('hidden');
+      if (opened && plazaChatInput) {
+        setTimeout(() => { try { plazaChatInput.focus(); } catch (_) {} }, 30);
+      }
+    });
+    plazaChatPanel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+  document.querySelectorAll('.quick-chat-chip').forEach((chip) => {
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const msg = chip.getAttribute('data-quick-chat') || '';
+      sendPlazaChatMessage(msg);
+      if (plazaChatPanel) plazaChatPanel.classList.add('hidden');
+    });
+  });
+  if (plazaChatForm) {
+    plazaChatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!plazaChatInput) return;
+      const msg = plazaChatInput.value.trim();
+      if (!msg) return;
+      sendPlazaChatMessage(msg);
+      plazaChatInput.value = '';
+      plazaChatInput.blur();
+      if (plazaChatPanel) plazaChatPanel.classList.add('hidden');
+    });
+  }
+  updateFriendsHudCount();
+
   // 효과음 비활성화 (요청에 따라 합성 효과음 전면 제거)
   function playPlazaSfx() {}
 
@@ -6867,6 +7866,7 @@ try {
     setTextById('menu-account-title', T('🔑 계정', '🔑 Account'));
     setTextById('menu-lang-title', T('🌐 언어 · Language', '🌐 Language'));
     setTextById('menu-audio-title', T('🎵 배경 음악', '🎵 Background Music'));
+    setTextById('menu-fpv-cam-title', T('🎥 1인칭 시점 방향', '🎥 1st-Person Look'));
     setTextById('menu-photo-title', T('📸 포토 모드', '📸 Photo Mode'));
     setTextById('menu-photo-sub', T('UI 숨기고 3D 인증샷 저장 (P)', 'Hide UI & snap 3D photo (P)'));
     setTextById('btn-photo-mode', T('📸 켜기', '📸 Open'));
@@ -6880,8 +7880,17 @@ try {
     setTextById('btn-hof-play', T('🎮 이 게임 바로 가기', '🎮 Play This Game'));
     setTextById('menu-guide-heading', T('📖 광장 가이드', '📖 Plaza Guide'));
     syncAudioButtons();
+    syncFpvInvertButtons();
     drawHofKioskScreen();
     if (hofModal && !hofModal.classList.contains('hidden')) renderHofModalList();
+    setTextById('friends-title-txt', T('지금 광장에 있는 친구들', 'Friends in Whoville Plaza'));
+    setTextById('friends-nick-label', T('🏷️ 내 광장 닉네임 (친구 머리 위에 표시돼요)', '🏷️ My Plaza Nickname (shown above your head)'));
+    setTextById('btn-friends-nick-save', T('저장', 'Save'));
+    setTextById('btn-plaza-chat-send', T('전송', 'Send'));
+    if (friendsNickInput) friendsNickInput.placeholder = T('예: 은별, 산타요정', 'e.g. Elf, Santa');
+    if (plazaChatInput) plazaChatInput.placeholder = T('머리 위 말풍선 입력 (36자)', 'Say something above your head (36 chars)');
+    updateFriendsHudCount();
+    if (friendsModal && !friendsModal.classList.contains('hidden')) renderFriendsModalList();
 
     setTextById('emote-lbl-wave', T('인사', 'Wave'));
     setTextById('emote-lbl-dance', T('춤추기', 'Dance'));
@@ -7414,6 +8423,7 @@ try {
         player.angle = Math.atan2(-Math.sin(camYaw), -Math.cos(camYaw));
       }
       playerGroup.rotation.y = player.angle;
+      updateMultiplayerFriends(dt, now);
 
       // 쿼터뷰(핀치 줌 거리) / 1인칭 POV / 눕기 밤하늘 감상 시점 부드러운 전환
       camYaw += normalizeAngle(targetCamYaw - camYaw) * Math.min(1, dt * 8.5);

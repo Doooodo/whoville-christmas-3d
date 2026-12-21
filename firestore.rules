@@ -78,6 +78,30 @@ service cloud.firestore {
       && data.createdAt is timestamp;
     }
 
+    function isValidPlazaPresence(data, mapId, sessionId) {
+      return data.keys().hasAll([
+        'mapId', 'sessionId', 'uid', 'nickname', 'avatar', 'x', 'z', 'angle', 'emote', 'chatText', 'chatSeq', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'mapId', 'sessionId', 'uid', 'nickname', 'avatar', 'x', 'z', 'angle', 'emote', 'chatText', 'chatSeq', 'updatedAt'
+      ])
+      && isValidMapId(data.mapId)
+      && data.mapId == mapId
+      && data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 64
+      && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.sessionId == sessionId
+      && isValidId(data.uid)
+      && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 12
+      && data.avatar is string && data.avatar in ['elf', 'santa', 'grinch']
+      && data.x is number && data.x >= -30 && data.x <= 30
+      && data.z is number && data.z >= -30 && data.z <= 30
+      && data.angle is number && data.angle >= -6.5 && data.angle <= 6.5
+      && data.emote is string && data.emote in ['none', 'wave', 'dance', 'lie', 'sit']
+      && data.chatText is string && data.chatText.size() >= 0 && data.chatText.size() <= 36
+      && data.chatSeq is int && data.chatSeq >= 0 && data.chatSeq <= 999999
+      && data.updatedAt is timestamp;
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'nickname', 'avatar', 'updatedAt'])
       && data.keys().hasOnly(['uid', 'nickname', 'avatar', 'updatedAt'])
@@ -172,7 +196,7 @@ service cloud.firestore {
         );
     }
 
-    // 4-2. Shared Mini-Game Leaderboard Scores (e.g., stealth-village)
+    // 4-2. Shared Mini-Game Leaderboard Scores (e.g., stealth-village, snowball-dodge, gift-tower)
     // Guests may submit scores with playerUid == 'guest' (non-deletable by guests, deletable by admin).
     // Verified Google users submit scores with playerUid == request.auth.uid (deletable by owner or admin).
     match /maps/{mapId}/scores/{scoreId} {
@@ -201,6 +225,53 @@ service cloud.firestore {
         && isValidId(scoreId)
         && (
           (existing().playerUid != 'guest' && existing().playerUid == request.auth.uid)
+          || isAdmin()
+        );
+    }
+
+    // 4-3. Live Shared Plaza Presence (Real-time Friends in Whoville Plaza)
+    // Guests and verified Google users broadcast position/avatar/emote/chat bubbles with strict volumetric bounds.
+    match /maps/{mapId}/presence/{sessionId} {
+      allow get: if isValidMapId(mapId)
+        && isValidId(sessionId)
+        && existing().mapId == mapId;
+
+      allow list: if isValidMapId(mapId)
+        && existing().mapId == mapId
+        && request.query.limit != null
+        && request.query.limit <= 30;
+
+      allow create: if isValidMapId(mapId)
+        && isValidId(sessionId)
+        && isValidPlazaPresence(incoming(), mapId, sessionId)
+        && incoming().updatedAt == request.time
+        && (
+          (isVerified() && incoming().uid == request.auth.uid)
+          || (!isSignedIn() && incoming().uid == 'guest')
+        );
+
+      allow update: if isValidMapId(mapId)
+        && isValidId(sessionId)
+        && isValidPlazaPresence(incoming(), mapId, sessionId)
+        && incoming().mapId == existing().mapId
+        && incoming().sessionId == existing().sessionId
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname', 'avatar', 'x', 'z', 'angle', 'emote', 'chatText', 'chatSeq', 'updatedAt'
+        ])
+        && (
+          (isVerified() && existing().uid == request.auth.uid)
+          || (!isSignedIn() && existing().uid == 'guest')
+          || isAdmin()
+        );
+
+      allow delete: if isValidMapId(mapId)
+        && isValidId(sessionId)
+        && existing().mapId == mapId
+        && (
+          (isVerified() && existing().uid == request.auth.uid)
+          || (!isSignedIn() && existing().uid == 'guest')
           || isAdmin()
         );
     }

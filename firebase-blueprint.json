@@ -208,6 +208,91 @@
         "survivedSec",
         "createdAt"
       ]
+    },
+    "PlazaPresence": {
+      "title": "PlazaPresence",
+      "description": "Live multiplayer visitor presence (position, avatar, emote, short speech bubble) in the shared Whoville Plaza.",
+      "type": "object",
+      "properties": {
+        "mapId": {
+          "type": "string",
+          "description": "Identifier of the shared map (e.g., whoville-plaza).",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Per-tab unique visitor session identifier matching the document ID.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the visitor, or literal 'guest' when exploring without Google login.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Display nickname floating above the visitor's 3D character.",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Active 3D character avatar.",
+          "enum": ["elf", "santa", "grinch"]
+        },
+        "x": {
+          "type": "number",
+          "description": "World X coordinate in the plaza (-30 to 30)."
+        },
+        "z": {
+          "type": "number",
+          "description": "World Z coordinate in the plaza (-30 to 30)."
+        },
+        "angle": {
+          "type": "number",
+          "description": "Facing yaw angle in radians (-6.5 to 6.5)."
+        },
+        "emote": {
+          "type": "string",
+          "description": "Current active character emote.",
+          "enum": ["none", "wave", "dance", "lie", "sit"]
+        },
+        "chatText": {
+          "type": "string",
+          "description": "Optional short live speech bubble message (0 to 36 chars).",
+          "minLength": 0,
+          "maxLength": 36
+        },
+        "chatSeq": {
+          "type": "integer",
+          "description": "Monotonic sequence counter for triggering fresh speech bubbles (0 to 999999)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last presence heartbeat or move update."
+        }
+      },
+      "required": [
+        "mapId",
+        "sessionId",
+        "uid",
+        "nickname",
+        "avatar",
+        "x",
+        "z",
+        "angle",
+        "emote",
+        "chatText",
+        "chatSeq",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -218,6 +303,10 @@
     "/maps/{mapId}/scores/{scoreId}": {
       "schema": { "$ref": "#/entities/StealthScore" },
       "description": "Shared real-time leaderboard scores for a mini-game map (e.g., stealth-village)."
+    },
+    "/maps/{mapId}/presence/{sessionId}": {
+      "schema": { "$ref": "#/entities/PlazaPresence" },
+      "description": "Live multiplayer visitor presence documents for meeting friends in real time in the plaza."
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },

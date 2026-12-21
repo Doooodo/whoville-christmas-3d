@@ -7,7 +7,7 @@
 [Kenney Fantasy Town Kit 2.0](https://kenney.nl/assets/fantasy-town-kit)의 3D 모델 167개,
 총 **266개 Kenney `.glb` 모델**을 함께 담았고, `index.html`과 미니게임 페이지들이 `THREE.GLTFLoader`로 이 모델들을 불러와 겨울밤 광장과 마을을 구성합니다.
 
-- **플레이 (GitHub Pages):** https://doooodo.github.io/whoville-christmas-3d/?v=1afeaf5
+- **플레이 (GitHub Pages):** https://doooodo.github.io/whoville-christmas-3d/?v=7d9b4e0
 - **메인 파일:** [`index.html`](./index.html) — 파일 하나로 실행되며, Three.js r128과 Tailwind CSS를 CDN에서 불러옵니다.
 - **미니게임 페이지:** [`stealth.html`](./stealth.html) · [`dodge.html`](./dodge.html) · [`stack.html`](./stack.html)
 

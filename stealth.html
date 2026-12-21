@@ -1,0 +1,4316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>후빌 잠입 대작전 3D · 항공뷰 미로 마을</title>
+<meta name="description" content="후빌 크리스마스 광장 1번 포털 3D 항공뷰 미로 잠입 게임 — 별이 빛나는 겨울밤 미로 마을과 대형 보너스 저택에서 최고 점수에 도전하세요." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="후빌 크리스마스 광장 3D" />
+<meta property="og:title" content="후빌 잠입 대작전 3D · 항공뷰 미로 마을" />
+<meta property="og:description" content="별이 빛나는 겨울밤 3D 미로 마을에서 경비병과 서치라이트를 피해 선물을 배달하거나 훔치는 5분 타임어택 잠입 게임!" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="후빌 잠입 대작전 3D · 항공뷰 미로 마을" />
+<meta name="twitter:description" content="별이 빛나는 겨울밤 3D 미로 마을에서 경비병과 서치라이트를 피해 선물을 배달하거나 훔치는 5분 타임어택 잠입 게임!" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "후빌 잠입 대작전 3D",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "All",
+  "description": "별이 빛나는 겨울밤 3D 미로 마을과 대형 보너스 저택에서 최고 점수에 도전하는 크리스마스 잠입 미니게임."
+}
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800;900&display=swap');
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  input, textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060b18;
+    font-family: 'Noto Sans KR', sans-serif;
+    touch-action: none;
+    color: #f8fafc;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-surface {
+    background: rgba(9, 15, 30, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  }
+  .safe-top-hud {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+  }
+  .modal-card {
+    background: linear-gradient(160deg, rgba(10, 16, 32, 0.96), rgba(15, 23, 44, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
+  }
+  .ctrl-btn {
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    touch-action: none;
+  }
+  .ctrl-btn:active {
+    transform: scale(0.93);
+  }
+  #joy-zone {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: rgba(9, 15, 30, 0.56);
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    position: relative;
+    touch-action: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 0 18px rgba(255, 255, 255, 0.05);
+  }
+  #joy-knob {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%, #ffffff, #fde68a 65%, #f59e0b);
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    position: absolute;
+    left: 32px;
+    top: 32px;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+  }
+  #damage-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 25;
+    background: radial-gradient(circle at center, transparent 48%, rgba(239, 68, 68, 0.5) 100%);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+  }
+  #damage-vignette.show { opacity: 1; }
+  #hide-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 24;
+    background: radial-gradient(circle at center, transparent 54%, rgba(16, 185, 129, 0.26) 100%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  #hide-vignette.show { opacity: 1; }
+  #event-toast {
+    transition: opacity 0.24s ease, transform 0.24s ease;
+  }
+  #event-toast.hidden-toast {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+    pointer-events: none;
+  }
+  #guide-drawer {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #guide-drawer.collapsed {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+    pointer-events: none;
+  }
+  #float-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 18;
+  }
+  .float-pop {
+    position: absolute;
+    font-weight: 900;
+    font-size: 14px;
+    white-space: nowrap;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+    transform: translate(-50%, -50%);
+    animation: popRise 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes popRise {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.8); }
+    18% { opacity: 1; transform: translate(-50%, -55%) scale(1.06); }
+    100% { opacity: 0; transform: translate(-50%, -148%) scale(0.96); }
+  }
+  .npc-badge {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.82);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.44);
+    pointer-events: none;
+  }
+  .scroll-thin::-webkit-scrollbar { width: 5px; }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+  }
+  .mode-card {
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+  }
+  .mode-card.selected-santa {
+    border-color: rgba(248, 113, 113, 0.85);
+    background: rgba(239, 68, 68, 0.16);
+  }
+  .mode-card.selected-grinch {
+    border-color: rgba(74, 222, 128, 0.85);
+    background: rgba(34, 197, 94, 0.16);
+  }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- 화면 외곽 피드백 비네트 -->
+<div id="damage-vignette"></div>
+<div id="hide-vignette"></div>
+
+<!-- 3D 투영 플로팅 점수 & NPC 표식 레이어 -->
+<div id="float-layer"></div>
+<div id="npc-badge-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-15"></div>
+
+<!-- 상단 반응형 슬림 HUD (좌·우 수직 스택 구조로 모든 폰·태블릿 크기에서 겹침 ZERO!) -->
+<header id="top-hud" class="fixed safe-top-hud z-20 flex items-start justify-between gap-1.5 sm:gap-2 pointer-events-none">
+  <!-- 좌측 스택: 메인 점수·시간 바 + 보조 상태창(선물/거리/페이즈) -->
+  <div id="hud-left-col" class="flex-1 min-w-0 flex flex-col items-start gap-1.5 pointer-events-none">
+    <div class="hud-surface pointer-events-auto w-fit max-w-full rounded-xl sm:rounded-2xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-0.5 sm:gap-y-1 text-[11px] sm:text-sm">
+      <div class="flex items-center gap-1 whitespace-nowrap">
+        <span id="hud-mode-ico" class="text-sm sm:text-base leading-none">🎅</span>
+        <span id="hud-score" class="font-black text-amber-300 text-xs sm:text-base tabular-nums">0</span>
+        <span id="hud-pts-unit" class="text-[10px] sm:text-[11px] text-slate-400 font-bold">점</span>
+      </div>
+      <span class="text-slate-600">·</span>
+      <div id="hud-timer-pill" class="flex items-center gap-1 text-[11px] sm:text-sm font-black text-emerald-300 tabular-nums whitespace-nowrap" title="남은 제한 시간 (5분 완주 시 보너스!)">
+        <span>⏱️</span><span id="hud-time-left">5:00</span>
+      </div>
+      <span class="text-slate-600">·</span>
+      <div class="flex items-center gap-1 whitespace-nowrap">
+        <span id="hud-combo" class="font-extrabold text-amber-200 tabular-nums">x1.0</span>
+        <div class="w-8 sm:w-12 h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div id="hud-combo-bar" class="h-full bg-amber-400 transition-all duration-75" style="width:0%"></div>
+        </div>
+      </div>
+      <span class="text-slate-600 hidden sm:inline">·</span>
+      <div class="hidden sm:flex items-center gap-1 text-xs text-slate-200 font-bold tabular-nums whitespace-nowrap">
+        <span>🎁</span><span id="hud-gifts">0</span>
+        <span id="hud-sack-wrap" class="hidden ml-1 text-emerald-300">(<span id="hud-sack-lbl">자루</span> <span id="hud-sack">0</span>/3)</span>
+      </div>
+      <span class="text-slate-600">·</span>
+      <div id="hud-level" class="text-[11px] sm:text-xs font-extrabold text-sky-300 tabular-nums whitespace-nowrap">Lv.1</div>
+      <span class="text-slate-600">·</span>
+      <div id="hud-hearts" class="text-xs sm:text-sm leading-none tracking-tight whitespace-nowrap" aria-label="남은 하트">❤️❤️❤️</div>
+    </div>
+
+    <!-- 좌상단 보조 거리/자루 표시 (메인 바 아래 자동 배치되어 절대 겹치지 않음!) -->
+    <div id="sub-hud-bar" class="hidden w-fit max-w-full pointer-events-none">
+      <div class="hud-surface rounded-xl px-2.5 py-1 text-[10px] sm:text-[11px] font-bold text-slate-200 tabular-nums flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-0.5">
+        <span class="sm:hidden whitespace-nowrap">🎁 <span id="hud-gifts-sm">0</span></span>
+        <span id="hud-sack-wrap-sm" class="hidden sm:hidden text-emerald-300 whitespace-nowrap">· <span id="hud-sack-sm-lbl">자루</span> <span id="hud-sack-sm">0</span>/3</span>
+        <span id="hud-nearest" class="text-amber-200 whitespace-nowrap">🧭 선물 탐색 중</span>
+        <span id="hud-phase-tag" class="text-sky-300 whitespace-nowrap">· 워밍업</span>
+        <span class="hidden" id="hud-time-sm">0:00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 우측 스택: 액션 버튼 + 접이식 미니맵 -->
+  <div id="hud-right-col" class="shrink-0 flex flex-col items-end gap-1.5 pointer-events-none">
+    <div id="hud-right-btns" class="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <button id="btn-finish-run" type="button" class="hidden ctrl-btn hud-surface px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold text-amber-200 hover:bg-amber-500/20 whitespace-nowrap" title="현재 점수로 조기 정산 종료">
+        🏁 <span id="btn-finish-lbl" class="hidden sm:inline">정산</span>
+      </button>
+      <button id="btn-bgm-hud" type="button" class="ctrl-btn hud-surface px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] font-bold text-slate-200 hover:bg-white/10 whitespace-nowrap" aria-label="캐롤 BGM">
+        🔇 캐롤
+      </button>
+      <button id="btn-guide" type="button" class="ctrl-btn hud-surface px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold text-slate-200 hover:bg-white/10 whitespace-nowrap" aria-label="메뉴">
+        ⚙️ <span id="btn-menu-lbl" class="hidden sm:inline">메뉴</span>
+      </button>
+      <a href="./index.html" class="ctrl-btn hud-surface px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/20 flex items-center gap-1 no-underline whitespace-nowrap" aria-label="광장">
+        <span>🎄</span><span id="hud-plaza-link" class="hidden sm:inline">광장</span>
+      </a>
+    </div>
+
+    <!-- 우상단 접이식 겨울 마을 미니맵 (플레이 중에만 표시, 버튼 아래 자동 배치) -->
+    <div id="minimap-box" class="hidden pointer-events-auto hud-surface rounded-2xl p-1.5 sm:p-2 flex flex-col items-end">
+      <button id="btn-minimap-toggle" type="button" class="w-full flex items-center justify-between gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-extrabold text-slate-200 px-1 py-0.5 cursor-pointer whitespace-nowrap">
+        <span id="minimap-title-lbl">🗺️ 마을 지도</span>
+        <span id="minimap-caret" class="text-slate-400">▾</span>
+      </button>
+      <div id="minimap-body" class="flex flex-col items-center gap-1 pt-1">
+        <canvas id="minimap-canvas" width="144" height="128" class="w-[112px] h-[100px] sm:w-[144px] sm:h-[128px] rounded-xl border border-white/10 bg-slate-950/90 block"></canvas>
+        <div class="hidden sm:flex text-[10px] text-slate-400 font-bold items-center gap-2">
+          <span><span class="text-amber-300">■</span> <span id="mm-leg-house">보너스집</span></span>
+          <span><span class="text-rose-400">●</span> <span id="mm-leg-gift">선물</span></span>
+          <span><span class="text-sky-300">◎</span> <span id="mm-leg-lure">유인</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- 중앙 상단 이벤트 토스트 (상단 HUD 높이에 맞춰 자동 위치 보정) -->
+<div id="event-toast" class="hidden-toast fixed top-24 left-1/2 -translate-x-1/2 z-25 hud-surface px-3.5 py-1.5 rounded-xl text-amber-100 text-[11px] sm:text-sm font-extrabold max-w-[calc(100vw-24px)] text-center leading-snug pointer-events-none">
+  🌙 겨울밤 미로 마을 잠입을 시작하세요!
+</div>
+
+<!-- 접이식 메뉴 패널 (언어 전환 + 게임 가이드) -->
+<aside id="guide-drawer" class="collapsed fixed top-14 right-3 z-35 w-[min(340px,calc(100vw-24px))] modal-card rounded-2xl p-4 text-slate-100">
+  <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
+    <div id="guide-drawer-title" class="text-xs sm:text-sm font-black text-amber-200">⚙️ 게임 메뉴 · 가이드</div>
+    <button id="btn-guide-close" type="button" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-bold text-slate-300">닫기 ✕</button>
+  </div>
+  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2 flex items-center justify-between gap-2">
+    <div id="drawer-lang-lbl" class="text-[11px] font-extrabold text-amber-200">🌐 언어 · Language</div>
+    <div class="flex items-center gap-1 bg-slate-950/70 p-0.5 rounded-xl border border-white/10">
+      <button id="btn-lang-ko" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-400/25 text-amber-100 border border-amber-300/50">한국어</button>
+      <button id="btn-lang-en" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-300 border border-transparent hover:text-white">English</button>
+    </div>
+  </div>
+  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 mb-2.5 flex items-center justify-between gap-2">
+    <div id="drawer-bgm-lbl" class="text-[11px] font-extrabold text-amber-200">🎵 배경 음악</div>
+    <button id="btn-bgm-drawer" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors bg-white/5 text-slate-300 border border-white/15 hover:text-white">🔇 캐롤 켜기</button>
+  </div>
+  <div id="stealth-guide-body" class="scroll-thin max-h-[54vh] overflow-y-auto space-y-2.5 pr-1 text-[11px] sm:text-xs leading-relaxed text-slate-200/95"></div>
+</aside>
+
+<!-- 하단 조작부 -->
+<div id="controls-layer" class="hidden fixed inset-x-0 bottom-0 z-20 pointer-events-none p-4 sm:p-5 flex items-end justify-between">
+  <div class="pointer-events-auto">
+    <div id="joy-zone">
+      <div id="joy-knob"></div>
+    </div>
+  </div>
+
+  <div class="pointer-events-auto flex flex-col items-end gap-2">
+    <div class="flex items-center gap-2">
+      <button id="btn-sneak" type="button" class="ctrl-btn hud-surface px-3.5 py-2.5 rounded-2xl text-xs font-extrabold text-slate-200 flex items-center gap-1.5 border border-white/15">
+        <span>🤫</span><span id="sneak-label">살금살금</span>
+        <span class="hidden sm:inline text-[10px] text-slate-400 ml-0.5">Shift</span>
+      </button>
+      <button id="btn-snowball" type="button" class="ctrl-btn hud-surface px-3.5 py-2.5 rounded-2xl text-xs font-extrabold text-sky-200 flex items-center gap-1.5 border border-sky-300/30">
+        <span>❄️</span><span id="snowball-label">눈덩이</span>
+        <span class="hidden sm:inline text-[10px] text-sky-300/80 ml-0.5">E</span>
+      </button>
+    </div>
+    <button id="btn-action" type="button" class="ctrl-btn px-5 py-3.5 rounded-2xl bg-slate-800/80 border border-white/20 text-slate-300 text-sm font-black shadow-2xl flex items-center gap-2 min-w-[168px] justify-center">
+      <span id="action-ico" class="text-lg leading-none">🎁</span>
+      <span id="action-label">선물·은신처 접근</span>
+      <span class="hidden sm:inline px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold">Space</span>
+    </button>
+  </div>
+</div>
+
+<!-- 시작 오버레이 -->
+<div id="start-overlay" class="fixed inset-0 z-30 bg-slate-950/60 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+  <div class="modal-card w-full max-w-2xl rounded-3xl p-5 sm:p-6 my-auto">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <div id="start-eyebrow" class="text-[11px] font-extrabold text-emerald-300 tracking-wide mb-1">GAME ZONE · 1번 포털 · 5분 타임어택</div>
+        <h1 id="start-title" class="text-xl sm:text-2xl font-black text-amber-100 tracking-tight">🌙 겨울밤 항공 미로 잠입 대작전</h1>
+        <p id="start-desc" class="text-xs sm:text-sm text-slate-300 mt-1">5분 동안 Lv.1→Lv.5 비상 경보를 돌파하세요! 마지막 1분 파이널 러시는 모든 점수 2배!</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-start-lang" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-extrabold text-amber-200 whitespace-nowrap">
+          🌐 EN
+        </button>
+        <button id="btn-start-auth" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-slate-200 whitespace-nowrap">
+          🔑 로그인
+        </button>
+        <a id="start-plaza-link" href="./index.html" class="ctrl-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-[11px] font-extrabold text-emerald-200 no-underline whitespace-nowrap">
+          광장으로
+        </a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <button id="card-mode-santa" type="button" class="mode-card selected-santa text-left rounded-2xl p-3.5 border border-white/15 bg-white/5 cursor-pointer">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="mode-santa-title" class="text-base font-black text-rose-200">🎅 산타 모드</span>
+          <span id="mode-santa-tag" class="text-[11px] font-extrabold text-rose-300">몰래 배달</span>
+        </div>
+        <p id="mode-santa-desc" class="text-xs text-slate-300 leading-relaxed">미로 골목과 대형 보너스 집 3채 실내에 몰래 선물을 두고 콤보 점수를 쌓으세요.</p>
+      </button>
+
+      <button id="card-mode-grinch" type="button" class="mode-card text-left rounded-2xl p-3.5 border border-white/15 bg-white/5 cursor-pointer">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="mode-grinch-title" class="text-base font-black text-emerald-200">🤢 그린치 모드</span>
+          <span id="mode-grinch-tag" class="text-[11px] font-extrabold text-emerald-300">훔치기 + 썰매 정산</span>
+        </div>
+        <p id="mode-grinch-desc" class="text-xs text-slate-300 leading-relaxed">선물을 몰래 훔쳐 자루에 담고, 3개가 모이면 남쪽 입구 썰매에 내려놓아 대량 보너스를 노리세요!</p>
+      </button>
+    </div>
+
+    <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3.5 mb-4">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="text-xs font-black text-amber-200 flex items-center gap-1.5">
+          <span>🏆</span><span id="start-rank-title">실시간 명예의 전당 (TOP 5)</span>
+        </div>
+        <div id="start-rank-tabs" class="flex items-center gap-1 text-[11px] font-bold">
+          <button data-filter="all" type="button" class="px-2 py-0.5 rounded-lg bg-amber-400/20 text-amber-200 border border-amber-300/40">전체</button>
+          <button data-filter="santa" type="button" class="px-2 py-0.5 rounded-lg bg-white/5 text-slate-300 border border-white/10">🎅 산타</button>
+          <button data-filter="grinch" type="button" class="px-2 py-0.5 rounded-lg bg-white/5 text-slate-300 border border-white/10">🤢 그린치</button>
+        </div>
+      </div>
+      <div id="start-rank-list" class="space-y-1.5 text-xs text-slate-300">
+        <div class="text-center py-3 text-slate-400">실시간 랭킹 불러오는 중...</div>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+      <div id="start-footer-hint" class="text-[11px] text-slate-400 leading-snug">
+        ⏱️ 5분 생존 완주 보너스 · Lv.3 서치라이트 · Lv.5 추적자 &amp; 점수 2배!
+      </div>
+      <button id="btn-start-game" type="button" class="ctrl-btn px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-sm shadow-xl shrink-0">
+        🚀 잠입 시작하기
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 게임 종료 정산 + Firebase 실시간 랭킹 모달 -->
+<div id="end-overlay" class="hidden fixed inset-0 z-35 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+  <div class="modal-card w-full max-w-xl rounded-3xl p-5 sm:p-6 my-auto">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <div id="end-subtitle" class="text-[11px] font-extrabold text-amber-300 mb-0.5">작전 종료</div>
+        <h2 id="end-title" class="text-xl sm:text-2xl font-black text-white">최종 결과 정산</h2>
+      </div>
+      <a id="end-plaza-link" href="./index.html" class="ctrl-btn px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/30 text-xs font-extrabold text-emerald-200 no-underline shrink-0">
+        🎄 광장으로
+      </a>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+      <div class="rounded-2xl bg-amber-400/10 border border-amber-300/30 p-3 text-center">
+        <div id="end-lbl-score" class="text-[11px] font-bold text-amber-200/80">최종 점수</div>
+        <div id="end-score" class="text-xl font-black text-amber-300 tabular-nums mt-0.5">0</div>
+      </div>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
+        <div id="end-lbl-gifts" class="text-[11px] font-bold text-slate-400">처리 선물</div>
+        <div id="end-gifts" class="text-xl font-black text-white tabular-nums mt-0.5">0</div>
+      </div>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
+        <div id="end-lbl-combo" class="text-[11px] font-bold text-slate-400">최대 콤보</div>
+        <div id="end-combo" class="text-xl font-black text-sky-300 tabular-nums mt-0.5">1</div>
+      </div>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3 text-center">
+        <div id="end-lbl-time" class="text-[11px] font-bold text-slate-400">생존 시간</div>
+        <div id="end-time" class="text-xl font-black text-emerald-300 tabular-nums mt-0.5">0:00</div>
+      </div>
+    </div>
+
+    <form id="score-submit-form" class="rounded-2xl bg-white/5 border border-white/10 p-3.5 mb-4 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span id="end-submit-heading" class="font-extrabold text-amber-100">🏆 실시간 랭킹보드에 기록 남기기</span>
+        <button id="btn-end-auth" type="button" class="text-[11px] font-bold text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline">🔑 로그인</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="input-player-name" type="text" maxlength="12" placeholder="닉네임 (1~12자)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 focus:border-amber-300/70 focus:outline-none text-sm font-bold text-white placeholder-slate-500" />
+        <button id="btn-submit-score" type="submit" class="ctrl-btn px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black shrink-0">
+          기록 등록
+        </button>
+      </div>
+      <div id="score-submit-msg" class="text-[11px] font-bold text-slate-400">
+        로그인 없이 바로 등록할 수 있어요 (직접 삭제는 로그인 기록만 가능).
+      </div>
+    </form>
+
+    <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3.5 mb-4">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span id="end-rank-title" class="text-xs font-black text-amber-200">📊 실시간 랭킹 TOP 20</span>
+        <div id="end-rank-tabs" class="flex items-center gap-1 text-[11px] font-bold">
+          <button data-filter="all" type="button" class="px-2 py-0.5 rounded-lg bg-amber-400/20 text-amber-200 border border-amber-300/40">전체</button>
+          <button data-filter="santa" type="button" class="px-2 py-0.5 rounded-lg bg-white/5 text-slate-300 border border-white/10">🎅 산타</button>
+          <button data-filter="grinch" type="button" class="px-2 py-0.5 rounded-lg bg-white/5 text-slate-300 border border-white/10">🤢 그린치</button>
+        </div>
+      </div>
+      <div id="end-rank-list" class="scroll-thin max-h-48 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2">
+      <button id="btn-back-menu" type="button" class="ctrl-btn px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-extrabold text-slate-200">
+        모드 변경
+      </button>
+      <button id="btn-retry" type="button" class="ctrl-btn px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">
+        🔄 다시 도전하기
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase CDN ESM Bridge -->
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signOut,
+    onAuthStateChanged
+  } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+  import {
+    getFirestore,
+    collection,
+    doc,
+    getDoc,
+    getDocFromServer,
+    setDoc,
+    deleteDoc,
+    query,
+    where,
+    limit,
+    onSnapshot,
+    serverTimestamp
+  } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+  const BOOTSTRAP_ADMIN_EMAIL = 'eunbyoul0918@gmail.com';
+  const OperationType = {
+    CREATE: 'create',
+    UPDATE: 'update',
+    DELETE: 'delete',
+    LIST: 'list',
+    GET: 'get',
+    WRITE: 'write'
+  };
+
+  let app = null;
+  let auth = null;
+  let db = null;
+  let googleProvider = null;
+  let currentUserState = null;
+  const authListeners = new Set();
+
+  function handleFirestoreError(error, operationType, path) {
+    const user = auth ? auth.currentUser : null;
+    const errInfo = {
+      error: error instanceof Error ? error.message : String(error),
+      authInfo: {
+        userId: user ? user.uid : undefined,
+        email: user ? user.email : undefined,
+        emailVerified: user ? user.emailVerified : undefined,
+        isAnonymous: user ? user.isAnonymous : undefined,
+        tenantId: user ? user.tenantId : undefined,
+        providerInfo: user && Array.isArray(user.providerData)
+          ? user.providerData.map((p) => ({
+              providerId: p.providerId,
+              displayName: p.displayName,
+              email: p.email,
+              photoUrl: p.photoURL
+            }))
+          : []
+      },
+      operationType: operationType,
+      path: path
+    };
+    console.error('Firestore Error: ', JSON.stringify(errInfo));
+    throw new Error(JSON.stringify(errInfo));
+  }
+
+  function emitAuth(state) {
+    currentUserState = state;
+    authListeners.forEach((fn) => {
+      try { fn(state); } catch (_) {}
+    });
+  }
+
+  async function resolveUserState(fbUser) {
+    if (!fbUser) return null;
+    let isAdmin = Boolean(fbUser.emailVerified && fbUser.email === BOOTSTRAP_ADMIN_EMAIL);
+    if (!isAdmin && fbUser.emailVerified && db) {
+      try {
+        const adminSnap = await getDoc(doc(db, 'admins', fbUser.uid));
+        if (adminSnap.exists()) isAdmin = true;
+      } catch (_) {}
+    }
+    return {
+      uid: fbUser.uid,
+      email: fbUser.email || '',
+      emailVerified: Boolean(fbUser.emailVerified),
+      displayName: fbUser.displayName || '',
+      isAdmin: isAdmin
+    };
+  }
+
+  async function testConnection() {
+    if (!db) return;
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('the client is offline')) {
+        console.error('Please check your Firebase configuration.');
+      }
+    }
+  }
+
+  const readyPromise = (async () => {
+    const res = await fetch('./firebase-applet-config.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('Firebase 설정 파일을 불러오지 못했습니다.');
+    const cfg = await res.json();
+    app = initializeApp(cfg);
+    auth = getAuth(app);
+    db = getFirestore(app, cfg.firestoreDatabaseId);
+    googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+    testConnection();
+
+    return new Promise((resolve) => {
+      let resolvedOnce = false;
+      onAuthStateChanged(auth, async (fbUser) => {
+        const state = await resolveUserState(fbUser);
+        emitAuth(state);
+        if (!resolvedOnce) {
+          resolvedOnce = true;
+          resolve(true);
+        }
+      });
+    });
+  })();
+
+  window.__whovilleStealthFirebase = {
+    ready: () => readyPromise,
+    getUser: () => currentUserState,
+    onAuthChange(cb) {
+      authListeners.add(cb);
+      if (currentUserState !== null) {
+        try { cb(currentUserState); } catch (_) {}
+      }
+      return () => authListeners.delete(cb);
+    },
+    async signInWithGoogle() {
+      await readyPromise;
+      const cred = await signInWithPopup(auth, googleProvider);
+      const state = await resolveUserState(cred.user);
+      emitAuth(state);
+      return state;
+    },
+    async signOutUser() {
+      await readyPromise;
+      await signOut(auth);
+      emitAuth(null);
+    },
+    subscribeScores(mapId, onData, onErr) {
+      let unsub = () => {};
+      readyPromise.then(() => {
+        const scoresRef = collection(db, 'maps', mapId, 'scores');
+        const q = query(scoresRef, where('mapId', '==', mapId), limit(60));
+        unsub = onSnapshot(
+          q,
+          (snap) => {
+            const list = [];
+            snap.forEach((d) => {
+              const data = d.data();
+              list.push({
+                id: d.id,
+                mapId: data.mapId,
+                mode: data.mode,
+                playerName: data.playerName,
+                playerUid: data.playerUid,
+                avatar: data.avatar,
+                score: Number(data.score) || 0,
+                giftsCount: Number(data.giftsCount) || 0,
+                maxCombo: Number(data.maxCombo) || 1,
+                survivedSec: Number(data.survivedSec) || 0,
+                createdAtMs: data.createdAt && typeof data.createdAt.toMillis === 'function' ? data.createdAt.toMillis() : 0
+              });
+            });
+            list.sort((a, b) => (b.score - a.score) || (b.giftsCount - a.giftsCount) || (a.createdAtMs - b.createdAtMs));
+            onData(list);
+          },
+          (err) => {
+            console.error('Scores snapshot error:', err);
+            if (onErr) onErr(err);
+          }
+        );
+      }).catch((err) => {
+        if (onErr) onErr(err);
+      });
+      return () => { try { unsub(); } catch (_) {} };
+    },
+    async submitScore(mapId, payload) {
+      await readyPromise;
+      const user = auth ? auth.currentUser : null;
+      const verified = Boolean(user && user.emailVerified);
+      const scoreId = 'sc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      const docPath = 'maps/' + mapId + '/scores/' + scoreId;
+      const cleanName = String(payload.playerName || '눈사람요원').trim().slice(0, 12) || '눈사람요원';
+      const safeMode = payload.mode === 'grinch' ? 'grinch' : 'santa';
+      const safeAvatar = ['elf', 'santa', 'grinch'].includes(payload.avatar) ? payload.avatar : safeMode;
+
+      const docData = {
+        mapId: mapId,
+        mode: safeMode,
+        playerName: cleanName,
+        playerUid: verified ? user.uid : 'guest',
+        avatar: safeAvatar,
+        score: Math.max(0, Math.min(50000, Math.round(Number(payload.score) || 0))),
+        giftsCount: Math.max(0, Math.min(200, Math.round(Number(payload.giftsCount) || 0))),
+        maxCombo: Math.max(1, Math.min(50, Math.round(Number(payload.maxCombo) || 1))),
+        survivedSec: Math.max(0, Math.min(1800, Math.round(Number(payload.survivedSec) || 0))),
+        createdAt: serverTimestamp()
+      };
+
+      try {
+        await setDoc(doc(db, 'maps', mapId, 'scores', scoreId), docData);
+        return scoreId;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, docPath);
+      }
+    },
+    async deleteScore(mapId, scoreId) {
+      await readyPromise;
+      const docPath = 'maps/' + mapId + '/scores/' + scoreId;
+      try {
+        await deleteDoc(doc(db, 'maps', mapId, 'scores', scoreId));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, docPath);
+      }
+    },
+    async loadUserProfile() {
+      await readyPromise;
+      const user = auth ? auth.currentUser : null;
+      if (!user || !user.emailVerified) return null;
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        return snap.exists() ? snap.data() : null;
+      } catch (_) {
+        return null;
+      }
+    }
+  };
+
+  window.dispatchEvent(new CustomEvent('whoville:stealth-firebase-ready'));
+</script>
+
+<!-- 메인 3D 항공뷰 미로 잠입 아케이드 엔진 -->
+<script>
+(function () {
+  'use strict';
+
+  const MAP_ID = 'stealth-village';
+
+  // =========================================================
+  // 1. 선택형 캐롤 BGM 컨트롤러 (합성 효과음 없음)
+  // =========================================================
+  const BGM_STORAGE_KEY = 'whoville_bgm';
+  const STEALTH_BGM_SRC = './audio/whoville-carol.mp3';
+  let stealthBgmAudio = null;
+  let stealthBgmPlaying = false;
+  let stealthBgmWanted = true;
+  let stealthBgmAutoFailed = false;
+  try {
+    if (localStorage.getItem(BGM_STORAGE_KEY) === 'off') stealthBgmWanted = false;
+  } catch (_) {}
+
+  function syncStealthBgmButtons() {
+    const hudBtn = document.getElementById('btn-bgm-hud');
+    const drwBtn = document.getElementById('btn-bgm-drawer');
+    if (hudBtn) {
+      hudBtn.textContent = stealthBgmPlaying ? T('🎵 캐롤', '🎵 Carol') : T('🔇 캐롤', '🔇 Carol');
+      hudBtn.className = 'ctrl-btn hud-surface px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] font-bold whitespace-nowrap ' +
+        (stealthBgmPlaying ? 'text-emerald-200 border border-emerald-400/50 bg-emerald-500/20' : 'text-slate-200 hover:bg-white/10');
+    }
+    if (drwBtn) {
+      drwBtn.textContent = stealthBgmPlaying ? T('🎵 캐롤 끄기', '🎵 Mute Carol') : T('🔇 캐롤 켜기', '🔇 Play Carol');
+      drwBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors ' +
+        (stealthBgmPlaying ? 'bg-emerald-500/25 text-emerald-100 border border-emerald-300/50' : 'bg-white/5 text-slate-300 border border-white/15 hover:text-white');
+    }
+  }
+
+  function startStealthBgm(fromButton) {
+    if (!stealthBgmAudio || stealthBgmAudio.error) {
+      stealthBgmAudio = new Audio(STEALTH_BGM_SRC);
+      stealthBgmAudio.loop = true;
+      stealthBgmAudio.preload = 'auto';
+      stealthBgmAudio.volume = 0.24;
+      stealthBgmAudio.addEventListener('play', () => {
+        stealthBgmPlaying = true;
+        syncStealthBgmButtons();
+      });
+      stealthBgmAudio.addEventListener('pause', () => {
+        stealthBgmPlaying = false;
+        syncStealthBgmButtons();
+      });
+      stealthBgmAudio.addEventListener('error', () => {
+        stealthBgmPlaying = false;
+        stealthBgmAutoFailed = true;
+        syncStealthBgmButtons();
+      });
+    }
+    const p = stealthBgmAudio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        stealthBgmPlaying = true;
+        stealthBgmAutoFailed = false;
+        syncStealthBgmButtons();
+      }).catch(() => {
+        stealthBgmPlaying = false;
+        syncStealthBgmButtons();
+        if (fromButton && typeof showToast === 'function') {
+          showToast(T('🎵 캐롤 음원을 재생할 수 없어요 (배포 환경에서 자동 재생됩니다)', '🎵 Carol track unavailable locally (plays on live site)'), 2600);
+        }
+      });
+    }
+  }
+
+  function toggleStealthBgm() {
+    if (stealthBgmPlaying) {
+      stealthBgmWanted = false;
+      try { localStorage.setItem(BGM_STORAGE_KEY, 'off'); } catch (_) {}
+      if (stealthBgmAudio) stealthBgmAudio.pause();
+      stealthBgmPlaying = false;
+      syncStealthBgmButtons();
+    } else {
+      stealthBgmWanted = true;
+      stealthBgmAutoFailed = false;
+      try { localStorage.setItem(BGM_STORAGE_KEY, 'on'); } catch (_) {}
+      startStealthBgm(true);
+    }
+  }
+
+  function tryAutoStartStealthBgm() {
+    if (!stealthBgmWanted || stealthBgmPlaying || stealthBgmAutoFailed) return;
+    startStealthBgm(false);
+    window.removeEventListener('pointerdown', tryAutoStartStealthBgm);
+    window.removeEventListener('keydown', tryAutoStartStealthBgm);
+  }
+  window.addEventListener('pointerdown', tryAutoStartStealthBgm, { passive: true });
+  window.addEventListener('keydown', tryAutoStartStealthBgm, { passive: true });
+
+  function playTone() {}
+
+  const SFX = {
+    gift(combo, isBonus) {
+      const base = 523.25 * Math.pow(1.055, Math.min(combo, 12));
+      playTone(base, 0.14, 'triangle', 0.14, base * 1.12, 0);
+      playTone(base * 1.25, 0.18, 'sine', 0.13, base * 1.32, 0.07);
+      if (isBonus) {
+        playTone(base * 1.5, 0.24, 'triangle', 0.16, base * 1.65, 0.14);
+        playTone(base * 2.0, 0.32, 'sine', 0.14, base * 2.05, 0.21);
+      }
+    },
+    sledBonus() {
+      [523, 659, 784, 1046].forEach((f, idx) => playTone(f, 0.2, 'triangle', 0.14, f * 1.03, idx * 0.07));
+    },
+    snowballThrow() { playTone(480, 0.14, 'sine', 0.09, 200, 0); },
+    snowballHit(luredAny) {
+      playTone(190, 0.13, 'triangle', 0.13, 82, 0);
+      if (luredAny) {
+        playTone(620, 0.12, 'sine', 0.11, 780, 0.09);
+      }
+    },
+    hide(inSpot) { playTone(inSpot ? 360 : 280, 0.11, 'sine', 0.08, inSpot ? 260 : 420, 0); },
+    suspicious() { playTone(440, 0.13, 'triangle', 0.1, 580, 0); },
+    caught() {
+      playTone(300, 0.22, 'sawtooth', 0.12, 135, 0);
+      playTone(210, 0.28, 'sawtooth', 0.11, 90, 0.12);
+    },
+    bark() {
+      playTone(460, 0.08, 'sawtooth', 0.1, 280, 0);
+      playTone(500, 0.09, 'sawtooth', 0.1, 290, 0.13);
+    },
+    meow() {
+      playTone(760, 0.12, 'sine', 0.09, 980, 0);
+      playTone(980, 0.22, 'sine', 0.09, 520, 0.11);
+    },
+    horn() {
+      playTone(392, 0.14, 'square', 0.07, 392, 0);
+      playTone(494, 0.14, 'square', 0.06, 494, 0);
+      playTone(392, 0.18, 'square', 0.07, 392, 0.18);
+      playTone(494, 0.18, 'square', 0.06, 494, 0.18);
+    },
+    levelUp() {
+      playTone(440, 0.14, 'triangle', 0.12, 554, 0);
+      playTone(659, 0.24, 'triangle', 0.13, 880, 0.12);
+    },
+    radioCall() {
+      playTone(980, 0.08, 'square', 0.07, 1320, 0);
+      playTone(1320, 0.1, 'square', 0.07, 980, 0.09);
+    },
+    sirenAlert() {
+      playTone(540, 0.2, 'sawtooth', 0.09, 860, 0);
+      playTone(860, 0.24, 'sawtooth', 0.09, 540, 0.2);
+      playTone(540, 0.24, 'sawtooth', 0.09, 920, 0.44);
+    },
+    searchlightWarn() {
+      playTone(720, 0.07, 'sine', 0.06, 960, 0);
+    },
+    dawnClear() {
+      [523, 659, 784, 1046].forEach((f, idx) => playTone(f, 0.22, 'triangle', 0.13, f * 1.02, idx * 0.11));
+    },
+    step(sneak) {
+      playTone(sneak ? 140 : 190, 0.045, 'sine', sneak ? 0.02 : 0.038, 95, 0);
+    },
+    doorSafe() {
+      playTone(440, 0.11, 'sine', 0.07, 587.33, 0);
+      playTone(587.33, 0.14, 'triangle', 0.06, 783.99, 0.06);
+    },
+    countdownTick(secLeft) {
+      playTone(secLeft <= 3 ? 980 : 760, 0.06, 'sine', 0.055, secLeft <= 3 ? 1180 : 720, 0);
+    }
+  };
+
+  // =========================================================
+  // 1-B. 다국어 (한국어 / English — 광장과 localStorage 연동)
+  // =========================================================
+  const LANG_STORAGE_KEY = 'whoville_lang';
+  let currentLang = 'ko';
+  try {
+    const savedL = localStorage.getItem(LANG_STORAGE_KEY);
+    if (savedL === 'en' || savedL === 'ko') currentLang = savedL;
+  } catch (_) {}
+  function isEn() { return currentLang === 'en'; }
+  function T(ko, en) { return currentLang === 'en' ? en : ko; }
+
+  // =========================================================
+  // 2. Three.js 겨울밤 씬 · 별하늘 · 달 · 오로라 · 조명
+  // =========================================================
+  const isMobileDevice = window.innerWidth < 768 || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+  const canvas = document.getElementById('game-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !isMobileDevice || (window.devicePixelRatio || 1) <= 1.5, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  let webglLost = false;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); webglLost = true; });
+  canvas.addEventListener('webglcontextrestored', () => { webglLost = false; });
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060b18);
+  scene.fog = new THREE.FogExp2(0x070d1e, 0.0072);
+
+  function getStealthFov() {
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    return aspect < 1 ? Math.min(60, 45 + (1 - aspect) * 26) : 45;
+  }
+
+  const camera = new THREE.PerspectiveCamera(getStealthFov(), window.innerWidth / window.innerHeight, 0.2, 260);
+  camera.position.set(0, 26, 48);
+
+  const hemiLight = new THREE.HemisphereLight(0x6e90d4, 0x11192e, 0.78);
+  scene.add(hemiLight);
+
+  const moonLight = new THREE.DirectionalLight(0xb5d0ff, 0.82);
+  moonLight.position.set(-34, 52, 32);
+  moonLight.castShadow = true;
+  moonLight.shadow.mapSize.set(isMobileDevice ? 1024 : 2048, isMobileDevice ? 1024 : 2048);
+  moonLight.shadow.camera.near = 6;
+  moonLight.shadow.camera.far = 155;
+  moonLight.shadow.camera.left = -62;
+  moonLight.shadow.camera.right = 62;
+  moonLight.shadow.camera.top = 56;
+  moonLight.shadow.camera.bottom = -56;
+  moonLight.shadow.bias = -0.0008;
+  scene.add(moonLight);
+
+  // 밤하늘 별무리 + 보름달 + 북쪽 오로라
+  const STAR_COUNT = 560;
+  const starPos = new Float32Array(STAR_COUNT * 3);
+  for (let i = 0; i < STAR_COUNT; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.random() * Math.PI * 0.44 + 0.08;
+    const r = 128 + Math.random() * 28;
+    starPos[i * 3] = Math.cos(theta) * Math.sin(phi) * r;
+    starPos[i * 3 + 1] = Math.cos(phi) * r + 10;
+    starPos[i * 3 + 2] = Math.sin(theta) * Math.sin(phi) * r;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(
+    starGeo,
+    new THREE.PointsMaterial({ color: 0xe2eeff, size: 0.85, transparent: true, opacity: 0.9, fog: false })
+  ));
+
+  const moonMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(5.0, 24, 20),
+    new THREE.MeshBasicMaterial({ color: 0xfef9db, fog: false })
+  );
+  moonMesh.position.set(-58, 66, -82);
+  scene.add(moonMesh);
+
+  const moonHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(8.2, 20, 16),
+    new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.16, fog: false, depthWrite: false })
+  );
+  moonHalo.position.copy(moonMesh.position);
+  scene.add(moonHalo);
+
+  const auroraBands = [];
+  [{ y: 44, z: -92, col: 0x34d399, op: 0.13 }, { y: 50, z: -98, col: 0x38bdf8, op: 0.1 }].forEach((ab, idx) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 13, 24, 1),
+      new THREE.MeshBasicMaterial({
+        color: ab.col, transparent: true, opacity: ab.op, side: THREE.DoubleSide,
+        depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+      })
+    );
+    m.position.set(0, ab.y, ab.z);
+    scene.add(m);
+    auroraBands.push({ mesh: m, phase: idx * 1.9 });
+  });
+
+  function mat(color, extra) {
+    return new THREE.MeshStandardMaterial(Object.assign({
+      color: color, roughness: 0.8, metalness: 0.05
+    }, extra || {}));
+  }
+
+  // GLB 로더 (단일 번들 요청 + 공용 텍스처 캐시로 rate-limit 방지 + 로딩 가속)
+  if (THREE.Cache) THREE.Cache.enabled = true;
+  const gltfLoader = new THREE.GLTFLoader();
+  const glbCache = new Map();
+
+  const stealthModelBundlePromise = (async () => {
+    const map = new Map();
+    try {
+      const [resp] = await Promise.all([
+        fetch('./api/models-bundle?set=stealth').catch(() => null),
+        fetch('./models/Textures/colormap.png').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+      ]);
+      if (!resp || !resp.ok) return map;
+      const ab = await resp.arrayBuffer();
+      const view = new DataView(ab);
+      const dec = new TextDecoder('utf-8');
+      let offset = 0;
+      const count = view.getUint32(offset, true);
+      offset += 4;
+      for (let i = 0; i < count; i++) {
+        const keyLen = view.getUint16(offset, true);
+        offset += 2;
+        const key = dec.decode(new Uint8Array(ab, offset, keyLen));
+        offset += keyLen;
+        const dataLen = view.getUint32(offset, true);
+        offset += 4;
+        map.set(key, ab.slice(offset, offset + dataLen));
+        offset += dataLen;
+      }
+    } catch (_) {}
+    return map;
+  })();
+
+  function loadGLB(url) {
+    if (glbCache.has(url)) return glbCache.get(url);
+    const p = new Promise((resolve) => {
+      const key = url.startsWith('./') ? url : './' + url.replace(/^\//, '');
+      const idx = url.lastIndexOf('/');
+      const basePath = idx >= 0 ? url.slice(0, idx + 1) : './';
+      const fallbackLoad = () => {
+        gltfLoader.load(url, (gltf) => resolve(gltf.scene), undefined, () => resolve(null));
+      };
+      stealthModelBundlePromise.then((bundleMap) => {
+        const packed = bundleMap.get(key);
+        if (packed) {
+          try {
+            gltfLoader.parse(packed.slice(0), basePath, (gltf) => resolve(gltf.scene), fallbackLoad);
+            return;
+          } catch (_) {}
+        }
+        fallbackLoad();
+      });
+    });
+    glbCache.set(url, p);
+    return p;
+  }
+
+  function cloneAndNormalize(source, targetHeight) {
+    const clone = source.clone(true);
+    clone.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material) {
+          child.material = Array.isArray(child.material)
+            ? child.material.map((m) => m.clone())
+            : child.material.clone();
+        }
+      }
+    });
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    if (size.y > 0.001 && targetHeight) {
+      const s = targetHeight / size.y;
+      clone.scale.multiplyScalar(s);
+      clone.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+    }
+    const wrapper = new THREE.Group();
+    wrapper.add(clone);
+    return wrapper;
+  }
+
+  function placeGLB(url, targetHeight, x, y, z, rotY, parent, fallbackBuilder) {
+    const holder = new THREE.Group();
+    holder.position.set(x, y, z);
+    holder.rotation.y = rotY || 0;
+    (parent || scene).add(holder);
+
+    let fallback = null;
+    if (fallbackBuilder) {
+      fallback = fallbackBuilder();
+      if (fallback) holder.add(fallback);
+    }
+    loadGLB(url).then((src) => {
+      if (!src) return;
+      if (fallback) holder.remove(fallback);
+      holder.add(cloneAndNormalize(src, targetHeight));
+    });
+    return holder;
+  }
+
+  // =========================================================
+  // 3. 넓은 미로 마을 충돌 & 시야 차단(LOS) 시스템 (100m × 88m)
+  // =========================================================
+  const MAP_BOUNDS = { minX: -50.0, maxX: 50.0, minZ: -44.0, maxZ: 44.0 };
+  const boxColliders = []; // { minX, maxX, minZ, maxZ, blocksLOS, mapKind }
+  const circleColliders = [];
+
+  function addBoxCollider(cx, cz, halfW, halfD, blocksLOS, mapKind) {
+    boxColliders.push({
+      minX: cx - halfW,
+      maxX: cx + halfW,
+      minZ: cz - halfD,
+      maxZ: cz + halfD,
+      blocksLOS: Boolean(blocksLOS),
+      mapKind: mapKind || 'wall'
+    });
+  }
+
+  function addCircleCollider(x, z, r) {
+    circleColliders.push({ x: x, z: z, r: r });
+  }
+
+  function resolveCollisions(pos, radius) {
+    pos.x = Math.max(MAP_BOUNDS.minX + radius, Math.min(MAP_BOUNDS.maxX - radius, pos.x));
+    pos.z = Math.max(MAP_BOUNDS.minZ + radius, Math.min(MAP_BOUNDS.maxZ - radius, pos.z));
+
+    for (let i = 0; i < boxColliders.length; i++) {
+      const b = boxColliders[i];
+      const closestX = Math.max(b.minX, Math.min(pos.x, b.maxX));
+      const closestZ = Math.max(b.minZ, Math.min(pos.z, b.maxZ));
+      const dx = pos.x - closestX;
+      const dz = pos.z - closestZ;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < radius * radius) {
+        if (dSq > 1e-6) {
+          const d = Math.sqrt(dSq);
+          const push = radius - d;
+          pos.x += (dx / d) * push;
+          pos.z += (dz / d) * push;
+        } else {
+          const oL = Math.abs(pos.x - b.minX);
+          const oR = Math.abs(b.maxX - pos.x);
+          const oT = Math.abs(pos.z - b.minZ);
+          const oB = Math.abs(b.maxZ - pos.z);
+          const m = Math.min(oL, oR, oT, oB);
+          if (m === oL) pos.x = b.minX - radius;
+          else if (m === oR) pos.x = b.maxX + radius;
+          else if (m === oT) pos.z = b.minZ - radius;
+          else pos.z = b.maxZ + radius;
+        }
+      }
+    }
+
+    for (let i = 0; i < circleColliders.length; i++) {
+      const c = circleColliders[i];
+      const dx = pos.x - c.x;
+      const dz = pos.z - c.z;
+      const minD = radius + c.r;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < minD * minD && dSq > 1e-6) {
+        const d = Math.sqrt(dSq);
+        pos.x = c.x + (dx / d) * minD;
+        pos.z = c.z + (dz / d) * minD;
+      }
+    }
+  }
+
+  function segmentIntersectsBox(x1, z1, x2, z2, b) {
+    let tmin = 0.0, tmax = 1.0;
+    const dx = x2 - x1, dz = z2 - z1;
+    if (Math.abs(dx) < 1e-6) {
+      if (x1 < b.minX || x1 > b.maxX) return false;
+    } else {
+      let t1 = (b.minX - x1) / dx, t2 = (b.maxX - x1) / dx;
+      if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+      tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return false;
+    }
+    if (Math.abs(dz) < 1e-6) {
+      if (z1 < b.minZ || z1 > b.maxZ) return false;
+    } else {
+      let t1 = (b.minZ - z1) / dz, t2 = (b.maxZ - z1) / dz;
+      if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+      tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return false;
+    }
+    return true;
+  }
+
+  function hasLineOfSight(x1, z1, x2, z2) {
+    for (let i = 0; i < boxColliders.length; i++) {
+      if (!boxColliders[i].blocksLOS) continue;
+      if (segmentIntersectsBox(x1, z1, x2, z2, boxColliders[i])) return false;
+    }
+    return true;
+  }
+
+  // =========================================================
+  // 4. 넓은 겨울밤 미로 마을 지형 · 도로 · 미로 벽 · 닫힌 주택 10채
+  // =========================================================
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(190, 175),
+    mat(0x9ab1d4, { roughness: 0.94 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // 외곽 순환 대도로 (남쪽 안전 구역 z=+38.5와 북쪽 보너스 저택 z=-31을 cleanly 분리)
+  const roadMat = mat(0x25324a, { roughness: 0.9 });
+  function addRoadStrip(cx, cz, w, d) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), roadMat);
+    r.position.set(cx, 0.025, cz);
+    r.receiveShadow = true;
+    scene.add(r);
+  }
+  addRoadStrip(0, 26.5, 88.6, 3.6);     // 남쪽 순환 도로
+  addRoadStrip(0, -18.5, 88.6, 3.4);    // 북쪽 순환 도로
+  addRoadStrip(42.5, 4.0, 3.6, 48.6);   // 동쪽 외곽 도로
+  addRoadStrip(-42.5, 4.0, 3.6, 48.6);  // 서쪽 외곽 도로
+  addRoadStrip(0, 35.0, 6.4, 15.0);     // 남쪽 안전 입구 진입로
+
+  // 중앙 트리 광장 원형 보도
+  const plazaPad = new THREE.Mesh(
+    new THREE.CylinderGeometry(8.2, 8.5, 0.06, 36),
+    mat(0x475775, { roughness: 0.9 })
+  );
+  plazaPad.position.set(0, 0.03, 3.0);
+  plazaPad.receiveShadow = true;
+  scene.add(plazaPad);
+
+  // 남쪽 안전 출발 구역 링
+  const safeZoneRing = new THREE.Mesh(
+    new THREE.RingGeometry(3.4, 3.8, 32),
+    new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })
+  );
+  safeZoneRing.rotation.x = -Math.PI / 2;
+  safeZoneRing.position.set(0, 0.06, 38.0);
+  scene.add(safeZoneRing);
+
+  // ---- A) 미로용 눈 덮인 생울타리 벽 (Snow Hedge — 3파트 복합 프로시저럴) ----
+  const mazeHedges = []; // 미니맵 렌더링용
+  function addSnowHedge(cx, cz, w, d) {
+    const g = new THREE.Group();
+    g.position.set(cx, 0, cz);
+    const bush = new THREE.Mesh(new THREE.BoxGeometry(w, 1.35, d), mat(0x1b4332, { roughness: 0.92 }));
+    bush.position.y = 0.68;
+    bush.castShadow = true;
+    bush.receiveShadow = true;
+    const snowCap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.28, d + 0.14), mat(0xeaf2ff, { roughness: 0.72 }));
+    snowCap.position.y = 1.44;
+    snowCap.castShadow = true;
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.18, d + 0.08), mat(0x4a2f18, { roughness: 0.88 }));
+    trim.position.y = 0.1;
+    g.add(trim, bush, snowCap);
+    scene.add(g);
+
+    addBoxCollider(cx, cz, w / 2 + 0.06, d / 2 + 0.06, true, 'hedge');
+    mazeHedges.push({ cx: cx, cz: cz, w: w, d: d });
+  }
+
+  // 서쪽 골목 미로 눈벽들 (4.5m+ 넓은 샛길 유지, 순환 우회 루트 확보)
+  addSnowHedge(-19.5, 19.0, 9.0, 1.2);
+  addSnowHedge(-32.5, 19.0, 7.5, 1.2);
+  addSnowHedge(-25.5, 10.5, 1.2, 8.5);
+  addSnowHedge(-14.0, 9.5, 1.2, 7.5);
+  addSnowHedge(-33.5, 1.5, 8.0, 1.2);
+  addSnowHedge(-19.5, -2.5, 9.0, 1.2);
+  addSnowHedge(-27.0, -11.5, 1.2, 7.2);
+  addSnowHedge(-13.5, -10.5, 8.0, 1.2);
+
+  // 동쪽 골목 미로 눈벽들 (비대칭 재미를 살짝 준 동쪽 미로!)
+  addSnowHedge(19.5, 19.0, 9.0, 1.2);
+  addSnowHedge(32.5, 19.0, 7.5, 1.2);
+  addSnowHedge(25.5, 10.5, 1.2, 8.5);
+  addSnowHedge(14.0, 9.5, 1.2, 7.5);
+  addSnowHedge(33.5, 1.5, 8.0, 1.2);
+  addSnowHedge(19.5, -2.5, 9.0, 1.2);
+  addSnowHedge(27.0, -11.5, 1.2, 7.2);
+  addSnowHedge(13.5, -10.5, 8.0, 1.2);
+
+  // 중앙 북쪽 & 남쪽 짧은 엄폐 눈벽
+  addSnowHedge(-6.5, -9.8, 5.2, 1.1);
+  addSnowHedge(6.5, -9.8, 5.2, 1.1);
+
+  // ---- B) 직접 그린 닫힌 마을 상점·주택 10채 (미로 블록 + 시야 차단 + 따뜻한 야경 창문) ----
+  const closedHouses = [];
+  function buildClosedVillageHouse(hx, hz, w, d, rotY, wallHex, roofHex) {
+    const g = new THREE.Group();
+    g.position.set(hx, 0, hz);
+    g.rotation.y = rotY || 0;
+    scene.add(g);
+
+    const H = 2.9;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 0.35, d + 0.25), mat(0x475569, { roughness: 0.92 }));
+    base.position.y = 0.18;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), mat(wallHex || 0x71472a, { roughness: 0.86 }));
+    body.position.y = H / 2 + 0.2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+
+    // 따뜻한 노란 불빛 창문 (어두운 밤 마을에서 아늑한 대비)
+    const winMat = mat(0xfef08a, { emissive: 0xf59e0b, emissiveIntensity: 1.35, roughness: 0.3 });
+    const frameMat = mat(0x3b2314, { roughness: 0.85 });
+    [[-w * 0.26, d / 2 + 0.04], [w * 0.26, d / 2 + 0.04], [-w * 0.26, -d / 2 - 0.04], [w * 0.26, -d / 2 - 0.04]].forEach((wp) => {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.12, 0.08), frameMat);
+      f.position.set(wp[0], 1.75, wp[1]);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.9, 0.1), winMat);
+      p.position.set(wp[0], 1.75, wp[1]);
+      g.add(f, p);
+    });
+
+    // 닫힌 나무 문 (들어가면 안 되는 일반 집임을 명확히 표시 — 문이 닫혀 있고 계단/카펫 없음)
+    const closedDoor = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.85, 0.12), mat(0x3a2010));
+    closedDoor.position.set(0, 1.12, d / 2 + 0.04);
+
+    // 눈 덮인 지붕 + 굴뚝
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.5, 4), mat(roofHex || 0xdbeafe, { roughness: 0.75 }));
+    roof.rotation.y = Math.PI / 4;
+    roof.scale.set(w / Math.max(w, d) * 1.08, 1, d / Math.max(w, d) * 1.08);
+    roof.position.y = H + 1.4;
+    roof.castShadow = true;
+
+    const chim = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 0.7), mat(0x7f1d1d, { roughness: 0.9 }));
+    chim.position.set(w * 0.26, H + 1.5, -d * 0.2);
+
+    g.add(base, body, closedDoor, roof, chim);
+
+    const isSide = Math.abs(Math.sin(rotY || 0)) > 0.7;
+    const bw = isSide ? d : w;
+    const bd = isSide ? w : d;
+    addBoxCollider(hx, hz, bw / 2 + 0.15, bd / 2 + 0.15, true, 'house');
+    closedHouses.push({ cx: hx, cz: hz, w: bw, d: bd });
+  }
+
+  // 서쪽 & 동쪽 미로 블록을 이루는 닫힌 주택 10채
+  buildClosedVillageHouse(-19.5, 13.5, 5.4, 4.4, 0, 0x7c4a2d, 0xdbeafe);
+  buildClosedVillageHouse(-32.5, 10.5, 5.2, 4.6, Math.PI / 2, 0x6b3e26, 0xe0e7ff);
+  buildClosedVillageHouse(-20.0, 3.2,  5.6, 4.6, 0, 0x7a4c32, 0xe2ecff);
+  buildClosedVillageHouse(-33.0, -7.2, 5.2, 4.6, Math.PI / 2, 0x693f2a, 0xdbeafe);
+  buildClosedVillageHouse(-19.0, 33.5, 5.8, 4.6, Math.PI, 0x704228, 0xe0e7ff);
+
+  buildClosedVillageHouse(19.5, 13.5,  5.4, 4.4, 0, 0x7c4a2d, 0xe2ecff);
+  buildClosedVillageHouse(32.5, 10.5,  5.2, 4.6, -Math.PI / 2, 0x6b3e26, 0xdbeafe);
+  buildClosedVillageHouse(20.0, 3.2,   5.6, 4.6, 0, 0x7a4c32, 0xe0e7ff);
+  buildClosedVillageHouse(33.0, -7.2,  5.2, 4.6, -Math.PI / 2, 0x693f2a, 0xe2ecff);
+  buildClosedVillageHouse(19.0, 33.5,  5.8, 4.6, Math.PI, 0x704228, 0xdbeafe);
+
+  // =========================================================
+  // 5. 직접 그린 대형 보너스 진입 집 3채 (11.6m × 9.6m · 활짝 열린 아치형 문!)
+  // =========================================================
+  const npcBadgeLayer = document.getElementById('npc-badge-layer');
+  function createNpcBadge(text, bgClass) {
+    const el = document.createElement('div');
+    el.className = 'npc-badge hidden ' + (bgClass || 'bg-slate-900/85 text-amber-200 border border-amber-300/40');
+    el.textContent = text;
+    npcBadgeLayer.appendChild(el);
+    return el;
+  }
+
+  const bonusHouses = [];
+  const flickeringFires = [];
+
+  function buildLargeCustomBonusHouse(cfg) {
+    const cx = cfg.x, cz = cfg.z;
+    const W = 11.6; // 큼직한 가로 11.6m!
+    const D = 9.6;  // 큼직한 세로 9.6m!
+    const H = 3.2;
+    const wallT = 0.42;
+    const doorHalf = 1.7; // 3.4m 활짝 열린 대문!
+
+    const group = new THREE.Group();
+    group.position.set(cx, 0, cz);
+    scene.add(group);
+
+    // 1) 실내 따뜻한 원목 바닥 + 석조 테두리
+    const foundation = new THREE.Mesh(
+      new THREE.BoxGeometry(W + 0.5, 0.14, D + 0.5),
+      mat(0x475569, { roughness: 0.92 })
+    );
+    foundation.position.y = 0.07;
+    foundation.receiveShadow = true;
+    group.add(foundation);
+
+    const woodFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(W - 0.4, 0.08, D - 0.4),
+      mat(0x875431, { roughness: 0.82 })
+    );
+    woodFloor.position.y = 0.16;
+    woodFloor.receiveShadow = true;
+    group.add(woodFloor);
+
+    // 2) 누구나 단번에 "문이다!" 알아보는 붉은 환영 카펫 (현관 밖 2.5m ~ 거실 안쪽까지 쭉!)
+    const welcomeCarpet = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 0.04, 5.8),
+      mat(0xb91c1c, { roughness: 0.92 })
+    );
+    welcomeCarpet.position.set(0, 0.2, D / 2 - 0.15);
+    welcomeCarpet.receiveShadow = true;
+    const carpetTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(3.05, 0.03, 6.0),
+      mat(0xfbbf24, { emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.7 })
+    );
+    carpetTrim.position.set(0, 0.19, D / 2 - 0.15);
+    group.add(carpetTrim, welcomeCarpet);
+
+    // 실내 중앙 대형 거실 러그
+    const innerRug = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 0.03, 3.6),
+      mat(cfg.rugColor, { roughness: 0.95 })
+    );
+    innerRug.position.set(0.7, 0.21, -0.4);
+    innerRug.receiveShadow = true;
+    group.add(innerRug);
+
+    // 3) 직접 그린 깔끔한 4면 외벽 (남쪽 중앙 3.4m는 완전히 뚫린 아치형 입구!)
+    const wallMat = mat(cfg.wallColor, { roughness: 0.84 });
+    const trimWood = mat(0x452410, { roughness: 0.8 });
+    const winGlow = mat(0xfef08a, { emissive: 0xf59e0b, emissiveIntensity: 1.4, roughness: 0.3 });
+
+    // 북벽 (전체)
+    const wallN = new THREE.Mesh(new THREE.BoxGeometry(W, H, wallT), wallMat);
+    wallN.position.set(0, H / 2 + 0.14, -D / 2 + wallT / 2);
+    wallN.castShadow = true; wallN.receiveShadow = true;
+    // 서벽 & 동벽
+    const wallW = new THREE.Mesh(new THREE.BoxGeometry(wallT, H, D), wallMat);
+    wallW.position.set(-W / 2 + wallT / 2, H / 2 + 0.14, 0);
+    wallW.castShadow = true; wallW.receiveShadow = true;
+    const wallE = wallW.clone();
+    wallE.position.x = W / 2 - wallT / 2;
+
+    // 남벽 좌/우 (중앙 3.4m 완전 개방!)
+    const sideSegW = (W / 2) - doorHalf;
+    const wallSL = new THREE.Mesh(new THREE.BoxGeometry(sideSegW, H, wallT), wallMat);
+    wallSL.position.set(-doorHalf - sideSegW / 2, H / 2 + 0.14, D / 2 - wallT / 2);
+    wallSL.castShadow = true; wallSL.receiveShadow = true;
+    const wallSR = wallSL.clone();
+    wallSR.position.x = doorHalf + sideSegW / 2;
+
+    // 출입구 위쪽 상인방 (높이 2.55m ~ 3.34m — 캐릭터 머리 위로 넉넉히 열린 대문 프레임!)
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorHalf * 2 + 0.3, 0.72, wallT + 0.14), trimWood);
+    lintel.position.set(0, H - 0.22, D / 2 - wallT / 2);
+    group.add(wallN, wallW, wallE, wallSL, wallSR, lintel);
+
+    // 모서리 원목 기둥 4개
+    [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]].forEach((c) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.62, H + 0.28, 0.62), trimWood);
+      post.position.set(c[0], (H + 0.28) / 2, c[1]);
+      post.castShadow = true;
+      group.add(post);
+    });
+
+    // 남쪽 벽 좌/우 따뜻한 빛나는 창문 2개
+    [-3.75, 3.75].forEach((wx) => {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.35, 0.12), trimWood);
+      f.position.set(wx, 1.85, D / 2 + 0.04);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.05, 0.14), winGlow);
+      p.position.set(wx, 1.85, D / 2 + 0.05);
+      group.add(f, p);
+    });
+
+    // 4) 활짝 밖으로 열려 있는 양문형 대문 2짝 + 아치형 차양(Porch Awning) + 양옆 황금 기둥 등불!
+    const openDoorMat = mat(0x9a3412, { roughness: 0.72 });
+    const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.45, 0.14), openDoorMat);
+    leftDoor.position.set(-doorHalf - 0.42, 1.38, D / 2 + 0.62);
+    leftDoor.rotation.y = Math.PI * 0.36; // 활짝 열림!
+    const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.45, 0.14), openDoorMat);
+    rightDoor.position.set(doorHalf + 0.42, 1.38, D / 2 + 0.62);
+    rightDoor.rotation.y = -Math.PI * 0.36; // 활짝 열림!
+    group.add(leftDoor, rightDoor);
+
+    // 현관 차양 & 양옆 황금 등불 기둥 2개
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.22, 1.85), mat(cfg.roofColor, { roughness: 0.72 }));
+    awning.position.set(0, 2.92, D / 2 + 0.85);
+    awning.rotation.x = 0.18;
+    group.add(awning);
+
+    [-2.15, 2.15].forEach((lx) => {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 2.75, 10), trimWood);
+      pillar.position.set(lx, 1.45, D / 2 + 1.55);
+      const lampGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 12, 10),
+        mat(0xfef08a, { emissive: 0xfbbf24, emissiveIntensity: 2.0 })
+      );
+      lampGlow.position.set(lx, 2.55, D / 2 + 1.55);
+      group.add(pillar, lampGlow);
+    });
+
+    const porchLight = new THREE.PointLight(0xfbbf24, 2.1, 14.5, 1.7);
+    porchLight.position.set(0, 3.0, D / 2 + 2.0);
+    group.add(porchLight);
+
+    // 문 앞 바닥에 맥박치며 안쪽을 가리키는 황금 입구 화살표 (항공뷰에서 한눈에 직관적!)
+    const chevShape = new THREE.Shape();
+    chevShape.moveTo(0, 0.85);
+    chevShape.lineTo(-0.9, -0.25);
+    chevShape.lineTo(-0.45, -0.25);
+    chevShape.lineTo(0, 0.3);
+    chevShape.lineTo(0.45, -0.25);
+    chevShape.lineTo(0.9, -0.25);
+    chevShape.closePath();
+    const chevGeo = new THREE.ShapeGeometry(chevShape);
+    chevGeo.rotateX(-Math.PI / 2); // +Y -> -Z (집 안쪽을 향함!)
+    const entryChevron = new THREE.Mesh(
+      chevGeo,
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
+    );
+    entryChevron.position.set(0, 0.11, D / 2 + 3.45);
+    group.add(entryChevron);
+
+    // 5) 넓고 아늑한 실내 가구 (벽난로 · 침대 · 소파 · 원탁 · 실내 대형 트리)
+    // 동쪽 벽난로
+    const fpGroup = new THREE.Group();
+    fpGroup.position.set(4.35, 0.2, -2.8);
+    const fpBody = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.3, 1.15), mat(0x7f1d1d));
+    fpBody.position.y = 1.15;
+    const fpMantel = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.2, 1.3), mat(0x451a03));
+    fpMantel.position.y = 1.65;
+    const fpHole = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.9, 0.5), mat(0x18181b));
+    fpHole.position.set(0, 0.5, 0.42);
+    const fpFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.32, 0.72, 7),
+      mat(0xff922b, { emissive: 0xff6b00, emissiveIntensity: 1.9 })
+    );
+    fpFlame.position.set(0, 0.45, 0.48);
+    const fpLight = new THREE.PointLight(0xffa94d, 1.85, 13.5, 1.6);
+    fpLight.position.set(0, 1.6, 1.2);
+    fpGroup.add(fpBody, fpMantel, fpHole, fpFlame, fpLight);
+    group.add(fpGroup);
+    flickeringFires.push({ flame: fpFlame, light: fpLight, phase: cfg.id * 2.1 });
+
+    // 서북쪽 침대 (자는 주민 전용!)
+    const bedGroup = new THREE.Group();
+    bedGroup.position.set(-3.4, 0.2, -2.6);
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.48, 1.75), mat(0x5c3a21));
+    bedFrame.position.y = 0.24;
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.26, 1.56), mat(0xfef3c7));
+    mattress.position.y = 0.54;
+    const quilt = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.3, 1.6), mat(cfg.quiltColor));
+    quilt.position.set(0.32, 0.58, 0);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.24, 1.15), mat(0xf8fafc));
+    pillow.position.set(-0.82, 0.72, 0);
+    const headboard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.22, 1.78), mat(0x3f2010));
+    headboard.position.set(-1.24, 0.61, 0);
+    bedGroup.add(bedFrame, mattress, quilt, pillow, headboard);
+    group.add(bedGroup);
+
+    // 소파 & 실내 대형 트리
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.75, 1.05), mat(cfg.quiltColor, { roughness: 0.9 }));
+    sofa.position.set(0.8, 0.58, -3.55);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 0.28), mat(cfg.quiltColor, { roughness: 0.9 }));
+    sofaBack.position.set(0.8, 1.02, -3.95);
+    group.add(sofa, sofaBack);
+    placeGLB('./models/tree-decorated.glb', 2.45, 4.1, 0.2, 2.6, 0.4, group);
+
+    // 6) 분리된 눈 덮인 대형 지붕 그룹 (실내 진입 시 스르르 열림!)
+    const roofGroup = new THREE.Group();
+    roofGroup.position.set(0, H + 0.12, 0);
+    group.add(roofGroup);
+
+    const roofMat = mat(cfg.roofColor, { roughness: 0.75, transparent: true, opacity: 1 });
+    const snowMat = mat(0xeef5ff, { roughness: 0.7, transparent: true, opacity: 1 });
+    const roofPeak = new THREE.Mesh(new THREE.ConeGeometry(8.6, 3.1, 4), roofMat);
+    roofPeak.rotation.y = Math.PI / 4;
+    roofPeak.scale.set(1.06, 1, 0.88);
+    roofPeak.position.y = 1.5;
+    roofPeak.castShadow = true;
+    const snowTrim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.9, 0.34, D + 0.9), snowMat);
+    snowTrim.position.y = 0.14;
+    const roofChim = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.2, 0.95), mat(0x7f1d1d, { transparent: true, opacity: 1 }));
+    roofChim.position.set(3.8, 1.6, -2.5);
+    const roofStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.55, 0),
+      mat(0xfde047, { emissive: 0xf59e0b, emissiveIntensity: 1.9, transparent: true, opacity: 1 })
+    );
+    roofStar.position.set(0, 3.45, 0);
+    roofGroup.add(roofPeak, snowTrim, roofChim, roofStar);
+
+    // 7) 외벽 충돌체 + LOS 차단 (남쪽 대문 3.4m 활짝 개방!)
+    addBoxCollider(cx, cz - D / 2 + wallT / 2, W / 2, wallT / 2 + 0.08, true, 'bonusWall');
+    addBoxCollider(cx - W / 2 + wallT / 2, cz, wallT / 2 + 0.08, D / 2, true, 'bonusWall');
+    addBoxCollider(cx + W / 2 - wallT / 2, cz, wallT / 2 + 0.08, D / 2, true, 'bonusWall');
+    addBoxCollider(cx - doorHalf - sideSegW / 2, cz + D / 2 - wallT / 2, sideSegW / 2, wallT / 2 + 0.08, true, 'bonusWall');
+    addBoxCollider(cx + doorHalf + sideSegW / 2, cz + D / 2 - wallT / 2, sideSegW / 2, wallT / 2 + 0.08, true, 'bonusWall');
+    // 실내 가구 충돌
+    addBoxCollider(cx - 3.4, cz - 2.6, 1.35, 0.9, false, 'furn');
+    addBoxCollider(cx + 4.35, cz - 2.8, 0.95, 0.62, false, 'furn');
+    addBoxCollider(cx + 0.8, cz - 3.65, 1.25, 0.58, false, 'furn');
+
+    bonusHouses.push({
+      id: cfg.id,
+      name: cfg.name,
+      enName: cfg.enName || cfg.name,
+      cx: cx,
+      cz: cz,
+      w: W,
+      d: D,
+      doorHalf: doorHalf,
+      // 엄격한 실내 영역 (문턱 안쪽으로 들어와야만 지붕 개방 & 실내 판정!)
+      inMinX: cx - W / 2 + 0.55,
+      inMaxX: cx + W / 2 - 0.55,
+      inMinZ: cz - D / 2 + 0.55,
+      inMaxZ: cz + D / 2 - 0.2,
+      doorZ: cz + D / 2 + 1.4,
+      roofGroup: roofGroup,
+      roofStar: roofStar,
+      entryChevron: entryChevron,
+      roofOpacity: 1.0,
+      bedWorld: { x: cx - 3.4, z: cz - 2.6 },
+      badge: createNpcBadge('🏠 ' + (isEn() ? (cfg.enName || cfg.name) : cfg.name) + ' (+300)', 'bg-amber-400/95 text-slate-950')
+    });
+  }
+
+  function isStrictlyInsideHouse(house, px, pz) {
+    return px >= house.inMinX && px <= house.inMaxX && pz >= house.inMinZ && pz <= house.inMaxZ;
+  }
+
+  // 북쪽 대형 보너스 집 3채 배치
+  buildLargeCustomBonusHouse({ id: 0, name: '산타 공방 저택', enName: 'Santa Workshop',  x: -30.0, z: -31.5, wallColor: 0x8c4b32, roofColor: 0x991b1b, rugColor: 0x166534, quiltColor: 0xdc2626 });
+  buildLargeCustomBonusHouse({ id: 1, name: '별빛 큰집',      enName: 'Starlight Manor', x:   0.0, z: -32.0, wallColor: 0x7c4f2e, roofColor: 0xe2ecff, rugColor: 0x7f1d1d, quiltColor: 0x15803d });
+  buildLargeCustomBonusHouse({ id: 2, name: '눈꽃 저택',      enName: 'Snowflake Villa', x:  30.0, z: -31.5, wallColor: 0x6b4b3e, roofColor: 0x1e3a8a, rugColor: 0xb45309, quiltColor: 0x2563eb });
+
+  // 중앙 광장 초대형 크리스마스 트리 & 따뜻한 가로등
+  placeGLB('./models/tree-decorated-snow.glb', 6.4, 0, 0, 3.0, 0.4, scene, () => {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(2.1, 6.0, 8), mat(0x166534));
+    c.position.y = 3.0; return c;
+  });
+  addCircleCollider(0, 3.0, 1.35);
+  const centerTreeLight = new THREE.PointLight(0xfde047, 2.2, 22, 1.6);
+  centerTreeLight.position.set(0, 4.8, 3.0);
+  scene.add(centerTreeLight);
+
+  [
+    [-10, 23], [10, 23], [-36, 23], [36, 23],
+    [-10, 3], [10, 3], [-36, 3], [36, 3],
+    [-15, -15], [15, -15], [-36, -15], [36, -15],
+    [-6, 33], [6, 33]
+  ].forEach((l) => {
+    placeGLB('./models/lantern.glb', 2.6, l[0], 0, l[1], 0, scene, () => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.5, 8), mat(0x334155));
+      p.position.y = 1.25; return p;
+    });
+    const pt = new THREE.PointLight(0xffcb77, 1.15, 14.5, 1.8);
+    pt.position.set(l[0], 2.55, l[1]);
+    scene.add(pt);
+    addCircleCollider(l[0], l[1], 0.28);
+  });
+
+  // 광장 눈사람 · 벤치 · 사탕지팡이
+  placeGLB('./models/snowman-hat.glb', 1.85, -6.2, 0, 8.2, 0.5, scene);
+  addCircleCollider(-6.2, 8.2, 0.5);
+  placeGLB('./models/snowman.glb', 1.7, 6.4, 0, -2.0, -0.4, scene);
+  addCircleCollider(6.4, -2.0, 0.46);
+  placeGLB('./models/bench.glb', 1.05, -6.8, 0, 2.2, Math.PI / 2, scene);
+  addCircleCollider(-6.8, 2.2, 0.65);
+  placeGLB('./models/bench.glb', 1.05, 6.8, 0, 4.0, -Math.PI / 2, scene);
+  addCircleCollider(6.8, 4.0, 0.65);
+  placeGLB('./models/candy-cane-red.glb', 1.9, -4.0, 0, 33.5, 0.2, scene);
+  placeGLB('./models/candy-cane-green.glb', 1.9, 4.0, 0, 33.5, -0.2, scene);
+
+  // 외곽 겨울 숲
+  const treeModels = ['./models/tree-snow-a.glb', './models/tree-snow-b.glb', './models/tree-snow-c.glb'];
+  for (let x = -50; x <= 50; x += 8.4) {
+    placeGLB(treeModels[Math.abs(Math.round(x)) % 3], 5.2, x, 0, -45.5, x * 0.4, scene);
+    if (Math.abs(x) > 8) placeGLB(treeModels[Math.abs(Math.round(x + 1)) % 3], 5.0, x, 0, 45.8, x * 0.5, scene);
+  }
+  for (let z = -38; z <= 38; z += 8.2) {
+    placeGLB(treeModels[Math.abs(Math.round(z)) % 3], 5.2, -52.0, 0, z, z * 0.3, scene);
+    placeGLB(treeModels[Math.abs(Math.round(z + 2)) % 3], 5.2, 52.0, 0, z, z * 0.7, scene);
+  }
+
+  // ---- 미로 곳곳 은신처 10곳 (눈 벙커 & 장식 트리) ----
+  const hidingSpots = [
+    { id: 'h0', x: -11.5, z: 21.5,  label: '서남 벙커', enLabel: 'SW Bunker',    model: './models/snow-bunker.glb', h: 1.65 },
+    { id: 'h1', x:  11.5, z: 21.5,  label: '동남 벙커', enLabel: 'SE Bunker',    model: './models/snow-bunker.glb', h: 1.65 },
+    { id: 'h2', x: -29.0, z: 16.0,  label: '서쪽 벙커', enLabel: 'West Bunker',  model: './models/snow-bunker.glb', h: 1.65 },
+    { id: 'h3', x:  29.0, z: 16.0,  label: '동쪽 벙커', enLabel: 'East Bunker',  model: './models/snow-bunker.glb', h: 1.65 },
+    { id: 'h4', x: -15.5, z: -6.0,  label: '서북 벙커', enLabel: 'NW Bunker',    model: './models/snow-bunker.glb', h: 1.65 },
+    { id: 'h5', x:  15.5, z: -6.0,  label: '동북 벙커', enLabel: 'NE Bunker',    model: './models/snow-bunker.glb', h: 1.65 },
+    { id: 'h6', x: -37.5, z: -1.5,  label: '서쪽 트리', enLabel: 'West Tree',    model: './models/tree-decorated.glb', h: 3.0 },
+    { id: 'h7', x:  37.5, z: -1.5,  label: '동쪽 트리', enLabel: 'East Tree',    model: './models/tree-decorated.glb', h: 3.0 },
+    { id: 'h8', x:   0.0, z: -13.5, label: '북쪽 벙커', enLabel: 'North Bunker', model: './models/snow-bunker.glb', h: 1.65 },
+    { id: 'h9', x:   0.0, z: 30.8,  label: '입구 벙커', enLabel: 'Gate Bunker',  model: './models/snow-bunker.glb', h: 1.65 }
+  ];
+  hidingSpots.forEach((hs) => {
+    placeGLB(hs.model, hs.h, hs.x, 0, hs.z, 0.3, scene, () => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.3), mat(0xcbd5e1));
+      m.position.y = 0.55; return m;
+    });
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.0, 1.32, 24),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(hs.x, 0.06, hs.z);
+    scene.add(ring);
+    hs.ring = ring;
+  });
+
+  // ---- 그린치 썰매 정산 구역 (남쪽 안전 출발 구역 x=0, z=41.2) ----
+  const SLED_POS = { x: 0, z: 41.2 };
+  const sledGroup = new THREE.Group();
+  sledGroup.position.set(SLED_POS.x, 0, SLED_POS.z);
+  scene.add(sledGroup);
+  placeGLB('./models/sled-long.glb', 1.55, 0, 0, 0, Math.PI / 2, sledGroup, () => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 1.2), mat(0x16a34a));
+    m.position.y = 0.35; return m;
+  });
+  const sledRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 1.92, 28),
+    new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
+  );
+  sledRing.rotation.x = -Math.PI / 2;
+  sledRing.position.y = 0.07;
+  sledGroup.add(sledRing);
+  const sledBeacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.9, 4.6, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+  );
+  sledBeacon.position.y = 2.3;
+  sledGroup.add(sledBeacon);
+
+  // 눈송이 파티클
+  const SNOW_COUNT = 420;
+  const snowPos = new Float32Array(SNOW_COUNT * 3);
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    snowPos[i * 3] = (Math.random() - 0.5) * 112;
+    snowPos[i * 3 + 1] = Math.random() * 26;
+    snowPos[i * 3 + 2] = (Math.random() - 0.5) * 98;
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  scene.add(new THREE.Points(
+    snowGeo,
+    new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, transparent: true, opacity: 0.75 })
+  ));
+
+  // =========================================================
+  // 6. 플레이어 캐릭터
+  // =========================================================
+  const playerGroup = new THREE.Group();
+  scene.add(playerGroup);
+  const playerMeshHolder = new THREE.Group();
+  playerGroup.add(playerMeshHolder);
+
+  const noiseRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.92, 1.0, 28),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+  );
+  noiseRing.rotation.x = -Math.PI / 2;
+  noiseRing.position.y = 0.09;
+  playerGroup.add(noiseRing);
+
+  function buildFallbackPlayer(mode) {
+    const g = new THREE.Group();
+    const col = mode === 'grinch' ? 0x22c55e : 0xdc2626;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.44, 1.08, 10), mat(col));
+    body.position.y = 0.58; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), mat(mode === 'grinch' ? 0x4ade80 : 0xffdfc4));
+    head.position.y = 1.3; head.castShadow = true;
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.55, 10), mat(0xef4444));
+    hat.position.set(0, 1.68, -0.05);
+    g.add(body, head, hat);
+    return g;
+  }
+
+  let loadedPlayerMode = null;
+  function loadPlayerModel(mode) {
+    if (loadedPlayerMode === mode) return;
+    loadedPlayerMode = mode;
+    while (playerMeshHolder.children.length) playerMeshHolder.remove(playerMeshHolder.children[0]);
+    playerMeshHolder.add(buildFallbackPlayer(mode));
+    const url = mode === 'grinch' ? './models/grinch.glb' : './models/santa.glb';
+    loadGLB(url).then((src) => {
+      if (!src || loadedPlayerMode !== mode) return;
+      while (playerMeshHolder.children.length) playerMeshHolder.remove(playerMeshHolder.children[0]);
+      playerMeshHolder.add(cloneAndNormalize(src, 1.75));
+    });
+  }
+  loadPlayerModel('santa');
+
+  // =========================================================
+  // 7. 야외 미로 18곳 + 대형 보너스 실내 6곳 (상시 4개 활성)
+  // =========================================================
+  const GIFT_MODELS = [
+    './models/present-a-cube.glb',
+    './models/present-a-rectangle.glb',
+    './models/present-a-round.glb',
+    './models/present-b-cube.glb',
+    './models/present-b-rectangle.glb',
+    './models/present-b-round.glb'
+  ];
+
+  const OUTDOOR_SPOTS = [
+    { id: 0,  x: 0.0,   z: 10.5,  indoor: false, label: '중앙 광장 남쪽' },
+    { id: 1,  x: 0.0,   z: -4.2,  indoor: false, label: '중앙 광장 북쪽' },
+    { id: 2,  x: -10.5, z: 14.5,  indoor: false, label: '서쪽 입구 골목' },
+    { id: 3,  x:  10.5, z: 14.5,  indoor: false, label: '동쪽 입구 골목' },
+    { id: 4,  x: -20.5, z: 22.5,  indoor: false, label: '서남 눈벽 뒤' },
+    { id: 5,  x:  20.5, z: 22.5,  indoor: false, label: '동남 눈벽 뒤' },
+    { id: 6,  x: -28.5, z: 6.2,   indoor: false, label: '서쪽 중앙 샛길' },
+    { id: 7,  x:  28.5, z: 6.2,   indoor: false, label: '동쪽 중앙 샛길' },
+    { id: 8,  x: -20.5, z: -6.8,  indoor: false, label: '서북 미로 골목' },
+    { id: 9,  x:  20.5, z: -6.8,  indoor: false, label: '동북 미로 골목' },
+    { id: 10, x: -36.5, z: 15.0,  indoor: false, label: '서쪽 끝 마당' },
+    { id: 11, x:  36.5, z: 15.0,  indoor: false, label: '동쪽 끝 마당' },
+    { id: 12, x: -35.5, z: -13.0, indoor: false, label: '서북 외곽 마당' },
+    { id: 13, x:  35.5, z: -13.0, indoor: false, label: '동북 외곽 마당' },
+    { id: 14, x: -13.5, z: -23.0, indoor: false, label: '북쪽 서쪽 뒷골목' },
+    { id: 15, x:  13.5, z: -23.0, indoor: false, label: '북쪽 동쪽 뒷골목' },
+    { id: 16, x: -11.5, z: 32.0,  indoor: false, label: '남서 산책로' },
+    { id: 17, x:  11.5, z: 32.0,  indoor: false, label: '남동 산책로' }
+  ];
+
+  // 대형 보너스 집 3채 실내 전용 (+300점!)
+  const INDOOR_BONUS_SPOTS = [
+    { id: 100, x: -29.0, z: -30.8, indoor: true, houseId: 0, label: '산타 공방 거실' },
+    { id: 101, x: -26.8, z: -33.2, indoor: true, houseId: 0, label: '산타 공방 벽난로' },
+    { id: 102, x:   0.8, z: -31.2, indoor: true, houseId: 1, label: '별빛 큰집 거실' },
+    { id: 103, x:   3.0, z: -33.5, indoor: true, houseId: 1, label: '별빛 큰집 벽난로' },
+    { id: 104, x:  31.0, z: -30.8, indoor: true, houseId: 2, label: '눈꽃 저택 거실' },
+    { id: 105, x:  33.2, z: -33.2, indoor: true, houseId: 2, label: '눈꽃 저택 벽난로' }
+  ];
+
+  const activeGifts = []; // 상시 4개 (야외 일반 2 + 야외 황금 1 + 대형 보너스 실내 1)
+
+  function createGiftVisual(spot, kind, mode) {
+    const isGolden = kind === 'golden';
+    const isIndoorBonus = kind === 'indoorBonus';
+    const root = new THREE.Group();
+    root.position.set(spot.x, spot.indoor ? 0.22 : 0.04, spot.z);
+
+    const ringCol = isIndoorBonus ? 0xf59e0b : (isGolden ? 0xfde047 : (mode === 'grinch' ? 0x4ade80 : 0xf87171));
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 1.05, 24),
+      new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    root.add(ring);
+
+    const beamH = isIndoorBonus ? 8.0 : (isGolden ? 6.0 : 4.0);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.5, beamH, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: isIndoorBonus ? 0.32 : (isGolden ? 0.25 : 0.16), side: THREE.DoubleSide, depthWrite: false })
+    );
+    beam.position.y = beamH / 2;
+    root.add(beam);
+
+    const propHolder = new THREE.Group();
+    propHolder.position.y = 0.1;
+    root.add(propHolder);
+
+    if (mode === 'santa') {
+      const holoBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.78, 0.72, 0.78),
+        mat(ringCol, { emissive: ringCol, emissiveIntensity: 0.85, transparent: true, opacity: 0.62 })
+      );
+      holoBox.position.y = 0.44;
+      const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.76, 0.15), mat(0xffffff, { emissive: 0xfef08a, emissiveIntensity: 0.9 }));
+      rib1.position.y = 0.44;
+      const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.76, 0.82), mat(0xffffff, { emissive: 0xfef08a, emissiveIntensity: 0.9 }));
+      rib2.position.y = 0.44;
+      propHolder.add(holoBox, rib1, rib2);
+    } else {
+      const fallback = new THREE.Mesh(
+        new THREE.BoxGeometry(0.78, 0.74, 0.78),
+        mat(isIndoorBonus || isGolden ? 0xfbbf24 : 0xef4444, { emissive: isIndoorBonus || isGolden ? 0xd97706 : 0x000000, emissiveIntensity: 0.55 })
+      );
+      fallback.position.y = 0.38; fallback.castShadow = true;
+      propHolder.add(fallback);
+      const url = GIFT_MODELS[Math.floor(Math.random() * GIFT_MODELS.length)];
+      loadGLB(url).then((src) => {
+        if (!src) return;
+        propHolder.remove(fallback);
+        const mdl = cloneAndNormalize(src, isIndoorBonus || isGolden ? 1.02 : 0.86);
+        if (isIndoorBonus || isGolden) {
+          mdl.traverse((ch) => {
+            if (ch.isMesh && ch.material) {
+              ch.material.emissive = new THREE.Color(0xf59e0b);
+              ch.material.emissiveIntensity = 0.5;
+            }
+          });
+        }
+        propHolder.add(mdl);
+      });
+    }
+
+    if (isGolden || isIndoorBonus) {
+      const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.28, 0),
+        mat(0xfde047, { emissive: 0xf59e0b, emissiveIntensity: 1.55 })
+      );
+      star.position.y = 1.62;
+      propHolder.add(star);
+    }
+
+    scene.add(root);
+    return { spot: spot, kind: kind, isBonus: isGolden || isIndoorBonus, root: root, ring: ring, propHolder: propHolder, age: 0 };
+  }
+
+  function clearActiveGifts() {
+    while (activeGifts.length) scene.remove(activeGifts.pop().root);
+  }
+
+  function ensureActiveGifts(avoidSpotId) {
+    const usedIds = new Set(activeGifts.map((g) => g.spot.id));
+    if (avoidSpotId !== undefined) usedIds.add(avoidSpotId);
+
+    if (!activeGifts.some((g) => g.kind === 'indoorBonus')) {
+      const pool = INDOOR_BONUS_SPOTS.filter((s) => !usedIds.has(s.id));
+      const pick = (pool.length ? pool : INDOOR_BONUS_SPOTS)[Math.floor(Math.random() * (pool.length || INDOOR_BONUS_SPOTS.length))];
+      usedIds.add(pick.id);
+      activeGifts.push(createGiftVisual(pick, 'indoorBonus', gameMode));
+    }
+    if (!activeGifts.some((g) => g.kind === 'golden')) {
+      const pool = OUTDOOR_SPOTS.filter((s) => !usedIds.has(s.id));
+      if (pool.length) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        usedIds.add(pick.id);
+        activeGifts.push(createGiftVisual(pick, 'golden', gameMode));
+      }
+    }
+    while (activeGifts.filter((g) => g.kind === 'normal').length < 2) {
+      const pool = OUTDOOR_SPOTS.filter((s) => !usedIds.has(s.id));
+      if (!pool.length) break;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      usedIds.add(pick.id);
+      activeGifts.push(createGiftVisual(pick, 'normal', gameMode));
+    }
+  }
+
+  // 파티클 · 음파 링 · 눈덩이 · 활성 유인 마커(activeLures)
+  const particles = [];
+  const ripples = [];
+  const snowballs = [];
+  const activeLures = []; // { x, z, timer, maxTimer, markerGroup, badge }
+
+  function spawnSparkBurst(x, y, z, colorHex, count) {
+    for (let i = 0; i < (count || 14); i++) {
+      const m = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.13, 0),
+        mat(colorHex, { emissive: colorHex, emissiveIntensity: 1.3, transparent: true, opacity: 1 })
+      );
+      m.position.set(x, y, z);
+      scene.add(m);
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.6 + Math.random() * 2.8;
+      particles.push({
+        mesh: m, vx: Math.cos(ang) * spd, vy: 2.4 + Math.random() * 2.6, vz: Math.sin(ang) * spd,
+        life: 0.72 + Math.random() * 0.25, maxLife: 0.95
+      });
+    }
+  }
+
+  function spawnSoundRipple(x, z, maxR, colorHex, delaySec) {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.72, 36),
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.14, z);
+    m.visible = !delaySec;
+    scene.add(m);
+    ripples.push({ mesh: m, delay: delaySec || 0, life: 1.05, maxLife: 1.05, maxR: maxR });
+  }
+
+  function createLureMarker(x, z, luredCount) {
+    const g = new THREE.Group();
+    g.position.set(x, 0.12, z);
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 12, 10),
+      mat(0x38bdf8, { emissive: 0x38bdf8, emissiveIntensity: 1.8, transparent: true, opacity: 0.9 })
+    );
+    core.position.y = 0.28;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.65, 0.95, 28),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    g.add(core, ring);
+    scene.add(g);
+
+    const badge = createNpcBadge(
+      luredCount > 0
+        ? (isEn() ? ('🔊 Lured! (' + luredCount + ')') : ('🔊 유인 중! (' + luredCount + '명 반응)'))
+        : T('❄️ 소리 착지', '❄️ Snowball Landed'),
+      luredCount > 0 ? 'bg-sky-400 text-slate-950' : 'bg-slate-800/90 text-sky-200 border border-sky-300/40'
+    );
+    activeLures.push({ x: x, z: z, timer: 4.0, maxTimer: 4.0, group: g, ring: ring, badge: badge });
+  }
+
+  // =========================================================
+  // 8. 드문드문 분산된 마을 NPC 5종 (유인 반응 궤적선 포함!)
+  // =========================================================
+  // 8-1. 자는 주민 3명 — 오직 대형 보너스 집 3채 실내 침대에만!
+  const sleepers = [];
+  bonusHouses.forEach((house, idx) => {
+    const g = new THREE.Group();
+    g.position.set(house.bedWorld.x, 0.9, house.bedWorld.z);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), mat(0xffdfc4));
+    head.position.set(-0.55, 0.14, 0);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.46, 8), mat(idx === 0 ? 0xef4444 : (idx === 1 ? 0x16a34a : 0x3b82f6)));
+    cap.rotation.z = Math.PI / 2.3;
+    cap.position.set(-0.82, 0.22, 0);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.28, 0.58), mat(idx === 0 ? 0xfca5a5 : (idx === 1 ? 0x86efac : 0x93c5fd)));
+    torso.position.set(0.05, 0.04, 0);
+    g.add(head, cap, torso);
+    scene.add(g);
+
+    const HEAR_R = 4.6;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(HEAR_R - 0.15, HEAR_R, 36),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(house.bedWorld.x, 0.23, house.bedWorld.z);
+    scene.add(ring);
+
+    sleepers.push({
+      houseId: house.id,
+      x: house.bedWorld.x,
+      z: house.bedWorld.z,
+      hearR: HEAR_R,
+      group: g,
+      ring: ring,
+      wakeGauge: 0,
+      awakeTimer: 0,
+      badge: createNpcBadge('💤 Zzz', 'bg-slate-900/85 text-sky-200 border border-sky-300/35')
+    });
+  });
+
+  // 8-2. 호두까기 순찰병 2명 (동·서 미로 순찰 + 눈덩이 유인 점선 궤적선!)
+  function createFlashlightCone(range, halfAngleRad, colorHex) {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    const segs = 18;
+    for (let i = 0; i <= segs; i++) {
+      const a = -halfAngleRad + (i / segs) * (halfAngleRad * 2);
+      shape.lineTo(Math.sin(a) * range, Math.cos(a) * range);
+    }
+    shape.closePath();
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+    );
+    m.position.y = 0.1;
+    return m;
+  }
+
+  const guards = [];
+  const GUARD_CONFIGS = [
+    {
+      name: '서쪽 호두까기',
+      minLevel: 1,
+      waypoints: [
+        { x: -24.0, z: 16.0 }, { x: -11.5, z: 16.0 }, { x: -11.5, z: -6.5 }, { x: -28.0, z: -6.5 }, { x: -28.0, z: 6.5 }
+      ]
+    },
+    {
+      name: '동쪽 호두까기',
+      minLevel: 1,
+      waypoints: [
+        { x: 24.0, z: 16.0 }, { x: 11.5, z: 16.0 }, { x: 11.5, z: -6.5 }, { x: 28.0, z: -6.5 }, { x: 28.0, z: 6.5 }
+      ]
+    },
+    {
+      name: '북쪽 정예 경비',
+      minLevel: 2,
+      waypoints: [
+        { x: -25.0, z: -21.5 }, { x: 0.0, z: -21.5 }, { x: 25.0, z: -21.5 }, { x: 0.0, z: -15.5 }
+      ]
+    },
+    {
+      name: '광장 정예 경비',
+      minLevel: 4,
+      waypoints: [
+        { x: -9.5, z: 11.5 }, { x: 9.5, z: 11.5 }, { x: 9.5, z: -9.5 }, { x: -9.5, z: -9.5 }
+      ]
+    }
+  ];
+
+  GUARD_CONFIGS.forEach((gc, idx) => {
+    const root = new THREE.Group();
+    root.position.set(gc.waypoints[0].x, 0, gc.waypoints[0].z);
+    root.visible = gc.minLevel <= 1;
+    scene.add(root);
+
+    placeGLB('./models/nutcracker.glb', gc.minLevel >= 2 ? 2.04 : 1.92, 0, 0, 0, 0, root, () => {
+      const fb = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 1.15, 10), mat(gc.minLevel >= 2 ? 0x7c2d12 : 0x991b1b));
+      b.position.y = 0.6;
+      const h = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), mat(0xfef3c7));
+      h.position.y = 1.36;
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.46, 10), mat(0x1e293b));
+      hat.position.y = 1.72;
+      fb.add(b, h, hat); return fb;
+    });
+
+    const RANGE = gc.minLevel >= 2 ? 7.8 : 7.2;
+    const HALF_ANG = ((gc.minLevel >= 2 ? 26 : 24) * Math.PI) / 180;
+    const cone = createFlashlightCone(RANGE, HALF_ANG, 0xfef08a);
+    root.add(cone);
+
+    // 눈덩이 유인 시 경비병 ↔ 소리 착지점을 이어주는 뚜렷한 하늘색 궤적선!
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const lureLine = new THREE.Line(
+      lineGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 })
+    );
+    lureLine.visible = false;
+    scene.add(lureLine);
+
+    guards.push({
+      id: idx,
+      name: gc.name,
+      minLevel: gc.minLevel,
+      active: gc.minLevel <= 1,
+      root: root,
+      cone: cone,
+      lureLine: lureLine,
+      waypoints: gc.waypoints,
+      wpIdx: 1,
+      state: 'patrol',
+      luredBySnowball: false,
+      alertGauge: 0,
+      targetPos: null,
+      waitTimer: 0,
+      scanTimer: 0,
+      radioCd: 0,
+      baseRange: RANGE,
+      range: RANGE,
+      halfAng: HALF_ANG,
+      yaw: 0,
+      badge: createNpcBadge('?', 'bg-amber-500/90 text-slate-950')
+    });
+  });
+
+  // 8-3. 마을 강아지 1마리 (중앙 트리 광장)
+  const dogGroup = new THREE.Group();
+  {
+    const fur = mat(0xd99b52, { roughness: 0.85 });
+    const dark = mat(0x3b2314);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.84), fur);
+    body.position.y = 0.42; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.44), fur);
+    head.position.set(0, 0.68, 0.46); head.castShadow = true;
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.15), dark);
+    nose.position.set(0, 0.63, 0.7);
+    const earL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.24, 0.15), dark);
+    earL.position.set(-0.22, 0.65, 0.42);
+    const earR = earL.clone(); earR.position.x = 0.22;
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.11, 0.22), mat(0xef4444));
+    scarf.position.set(0, 0.54, 0.26);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.3, 0.11), fur);
+    tail.position.set(0, 0.62, -0.45); tail.rotation.x = -0.45;
+    dogGroup.userData.tail = tail;
+    [-0.16, 0.16].forEach((lx) => {
+      [-0.26, 0.26].forEach((lz) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.12), fur);
+        leg.position.set(lx, 0.13, lz);
+        dogGroup.add(leg);
+      });
+    });
+    dogGroup.add(body, head, nose, earL, earR, scarf, tail);
+  }
+  dogGroup.position.set(-4.8, 0, 7.6);
+  scene.add(dogGroup);
+
+  const dogBot = {
+    group: dogGroup,
+    waypoints: [{ x: -5.2, z: 7.8 }, { x: 5.2, z: 7.8 }, { x: 5.2, z: -1.8 }, { x: -5.2, z: -1.8 }],
+    wpIdx: 1,
+    barkCd: 0,
+    barkAnim: 0,
+    distractPos: null,
+    distractTimer: 0,
+    badge: createNpcBadge('🐶 멍멍!', 'bg-amber-400/95 text-slate-950')
+  };
+
+  // 8-4. 골목 고양이 1마리 (북쪽 보너스 저택 앞 뒷골목)
+  const catGroup = new THREE.Group();
+  {
+    const fur = mat(0xf59e0b, { roughness: 0.82 });
+    const white = mat(0xf8fafc);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.68), fur);
+    body.position.y = 0.3; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.3), fur);
+    head.position.set(0, 0.5, 0.38);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.14), white);
+    chest.position.set(0, 0.32, 0.32);
+    const earL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 4), fur);
+    earL.position.set(-0.11, 0.7, 0.38);
+    const earR = earL.clone(); earR.position.x = 0.11;
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.48, 6), fur);
+    tail.position.set(0, 0.52, -0.38); tail.rotation.x = -0.35;
+    catGroup.add(body, head, chest, earL, earR, tail);
+  }
+  catGroup.position.set(0, 0, -23.0);
+  scene.add(catGroup);
+
+  const catBot = {
+    group: catGroup,
+    waypoints: [{ x: -17.0, z: -23.0 }, { x: 17.0, z: -23.0 }, { x: 15.0, z: -24.8 }, { x: -15.0, z: -24.8 }],
+    wpIdx: 1,
+    startleCd: 0,
+    fleeTimer: 0,
+    badge: createNpcBadge('🐱 야옹!', 'bg-fuchsia-400/95 text-slate-950')
+  };
+
+  // 8-5. 눈길 순찰차 2대 (1호차 Lv.1 시계방향, 2호차 Lv.4 반시계 역방향 투입!)
+  function createPatrolCarMesh(bodyColor) {
+    const cg = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.72, 3.35), mat(bodyColor, { roughness: 0.45, metalness: 0.25 }));
+    body.position.y = 0.58; body.castShadow = true;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.65, 1.62), mat(0xe2e8f0, { roughness: 0.5 }));
+    cabin.position.set(0, 1.18, -0.15); cabin.castShadow = true;
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.44, 1.44), mat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.35 }));
+    glass.position.set(0, 1.18, -0.15);
+    const siren = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.2, 10), mat(0xef4444, { emissive: 0xef4444, emissiveIntensity: 1.6 }));
+    siren.position.set(0, 1.6, -0.15);
+    cg.userData.siren = siren;
+
+    const wheelMat = mat(0x0f172a, { roughness: 0.9 });
+    [[-0.94, 1.05], [0.94, 1.05], [-0.94, -1.05], [0.94, -1.05]].forEach((wp) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 12), wheelMat);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(wp[0], 0.34, wp[1]);
+      cg.add(w);
+    });
+    [-0.58, 0.58].forEach((hx) => {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.1), mat(0xfef9c3, { emissive: 0xfef08a, emissiveIntensity: 1.9 }));
+      lamp.position.set(hx, 0.6, 1.68);
+      cg.add(lamp);
+    });
+    const headCone = createFlashlightCone(7.8, (20 * Math.PI) / 180, 0xfef9c3);
+    headCone.position.set(0, 0.11, 1.65);
+    cg.userData.headCone = headCone;
+    cg.add(body, cabin, glass, siren, headCone);
+    return cg;
+  }
+
+  const car1Group = createPatrolCarMesh(0x1e3a8a);
+  car1Group.position.set(-42.5, 0, -18.5);
+  scene.add(car1Group);
+
+  const car2Group = createPatrolCarMesh(0x7f1d1d);
+  car2Group.position.set(42.5, 0, 26.5);
+  car2Group.visible = false;
+  scene.add(car2Group);
+
+  const patrolCars = [
+    {
+      id: 0,
+      minLevel: 1,
+      active: true,
+      group: car1Group,
+      startPos: { x: -42.5, z: -18.5 },
+      startYaw: Math.PI / 2,
+      waypoints: [
+        { x: 42.5, z: -18.5 }, { x: 42.5, z: 26.5 }, { x: -42.5, z: 26.5 }, { x: -42.5, z: -18.5 }
+      ],
+      wpIdx: 0, yaw: Math.PI / 2, range: 7.8, halfAng: (20 * Math.PI) / 180,
+      beamTimer: 0, honkCd: 0,
+      badge: createNpcBadge('🚗 빵빵!', 'bg-rose-500/95 text-white')
+    },
+    {
+      id: 1,
+      minLevel: 4,
+      active: false,
+      group: car2Group,
+      startPos: { x: 42.5, z: 26.5 },
+      startYaw: Math.PI,
+      waypoints: [
+        { x: 42.5, z: -18.5 }, { x: -42.5, z: -18.5 }, { x: -42.5, z: 26.5 }, { x: 42.5, z: 26.5 }
+      ],
+      wpIdx: 0, yaw: Math.PI, range: 8.2, halfAng: (21 * Math.PI) / 180,
+      beamTimer: 0, honkCd: 0,
+      badge: createNpcBadge('🚓 2호차!', 'bg-rose-500/95 text-white')
+    }
+  ];
+
+  // 8-6. 상공 서치라이트 2대 (1호기 Lv.3 해금, 2호기 Lv.5 해금 — 벽 무시, 은신처·실내만 안전!)
+  function createAerialSearchlight(minLevel, phase, rx, rz, fx, fz, zOff) {
+    const RADIUS = 4.3;
+    const g = new THREE.Group();
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(RADIUS, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.14;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(RADIUS - 0.24, RADIUS, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.16;
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.6, RADIUS, 26, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.065, side: THREE.DoubleSide, depthWrite: false })
+    );
+    shaft.position.y = 13.0;
+    g.add(disc, ring, shaft);
+    g.visible = false;
+    scene.add(g);
+    return {
+      minLevel: minLevel, active: false, phase: phase,
+      rx: rx, rz: rz, fx: fx, fz: fz, zOff: zOff,
+      radius: RADIUS, group: g, disc: disc, ring: ring, shaft: shaft,
+      exposeTimer: 0, warnBeepCd: 0,
+      badge: createNpcBadge('🔦 탐조등!', 'bg-rose-500 text-white')
+    };
+  }
+
+  const searchlights = [
+    createAerialSearchlight(3, 0.0, 31.0, 22.0, 0.23, 0.17, -2.0),
+    createAerialSearchlight(5, 2.3, 29.0, 24.0, 0.28, 0.21, -3.5)
+  ];
+
+  // 8-7. Lv.5 파이널 러시 전용 추적자 (붉은 눈빛의 그림자 추적견 — 플레이어 최근 위치로 서서히 압박!)
+  const hunterGroup = new THREE.Group();
+  {
+    const darkFur = mat(0x1e1b4b, { roughness: 0.65, metalness: 0.18 });
+    const crimson = mat(0xf43f5e, { emissive: 0xef4444, emissiveIntensity: 1.8 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 1.24), darkFur);
+    body.position.y = 0.58; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.5, 0.62), darkFur);
+    head.position.set(0, 0.92, 0.66); head.castShadow = true;
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), crimson);
+    eyeL.position.set(-0.16, 0.98, 0.95);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.16;
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.15, 0.26), crimson);
+    collar.position.set(0, 0.74, 0.36);
+    const aura = new THREE.Mesh(
+      new THREE.RingGeometry(1.1, 1.45, 28),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false })
+    );
+    aura.rotation.x = -Math.PI / 2;
+    aura.position.y = 0.12;
+    hunterGroup.userData.aura = aura;
+    [-0.24, 0.24].forEach((lx) => {
+      [-0.38, 0.38].forEach((lz) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.16), darkFur);
+        leg.position.set(lx, 0.18, lz);
+        hunterGroup.add(leg);
+      });
+    });
+    hunterGroup.add(body, head, eyeL, eyeR, collar, aura);
+  }
+  hunterGroup.position.set(0, 0, -14.0);
+  hunterGroup.visible = false;
+  scene.add(hunterGroup);
+
+  const hunterBot = {
+    active: false,
+    group: hunterGroup,
+    yaw: 0,
+    targetPos: { x: 0, z: 0 },
+    scentTimer: 0,
+    distractTimer: 0,
+    distractPos: null,
+    badge: createNpcBadge('🔴 추적자!', 'bg-rose-600 text-white border border-rose-300/60')
+  };
+
+  // =========================================================
+  // 9. 게임 상태 · 5분 타임어택 · Lv.1~5 · HUD · 2D 미니맵
+  // =========================================================
+  const RUN_TIME_LIMIT = 300; // 5분 (300초) 제한 시간!
+  const LEVEL_META = {
+    1: { tag: '워밍업',           enTag: 'Warm-up',         mult: 1.0,  color: 'text-sky-300' },
+    2: { tag: '북쪽 증원·스캔',    enTag: 'North Guard+Scan', mult: 1.15, color: 'text-emerald-300' },
+    3: { tag: '상공 서치라이트',   enTag: 'Searchlight',     mult: 1.3,  color: 'text-amber-300' },
+    4: { tag: '무전 합동·2호차',   enTag: 'Radio + Car #2',  mult: 1.5,  color: 'text-orange-300' },
+    5: { tag: '🔥 파이널 러시 x2', enTag: '🔥 Final Rush x2', mult: 2.0,  color: 'text-rose-400' }
+  };
+
+  let gameState = 'menu';
+  let gameMode = 'santa';
+  let score = 0;
+  let giftsCount = 0;
+  let carryingCount = 0;
+  let hearts = 3;
+  let alertLevel = 1;
+  let combo = 1;
+  let maxCombo = 1;
+  let comboTimer = 0;
+  const COMBO_MAX_TIME = 16.0;
+  let survivedSec = 0;
+  let scoreSubmittedThisRun = false;
+
+  const SPAWN_POS = new THREE.Vector3(0, 0, 38.0);
+  const player = {
+    pos: SPAWN_POS.clone(),
+    yaw: Math.PI,
+    sneaking: false,
+    hidingSpot: null,
+    hideStayTimer: 0,
+    invulnTimer: 0,
+    snowballCd: 0,
+    stepTimer: 0
+  };
+
+  const hudModeIco = document.getElementById('hud-mode-ico');
+  const hudScore = document.getElementById('hud-score');
+  const hudCombo = document.getElementById('hud-combo');
+  const hudComboBar = document.getElementById('hud-combo-bar');
+  const hudGifts = document.getElementById('hud-gifts');
+  const hudGiftsSm = document.getElementById('hud-gifts-sm');
+  const hudSackWrap = document.getElementById('hud-sack-wrap');
+  const hudSack = document.getElementById('hud-sack');
+  const hudSackWrapSm = document.getElementById('hud-sack-wrap-sm');
+  const hudSackSm = document.getElementById('hud-sack-sm');
+  const hudTimeLeft = document.getElementById('hud-time-left');
+  const hudTimerPill = document.getElementById('hud-timer-pill');
+  const hudPhaseTag = document.getElementById('hud-phase-tag');
+  const hudTimeSm = document.getElementById('hud-time-sm');
+  const hudNearest = document.getElementById('hud-nearest');
+  const hudLevel = document.getElementById('hud-level');
+  const hudHearts = document.getElementById('hud-hearts');
+  const subHudBar = document.getElementById('sub-hud-bar');
+  const minimapBox = document.getElementById('minimap-box');
+  const minimapBody = document.getElementById('minimap-body');
+  const minimapCaret = document.getElementById('minimap-caret');
+  const minimapCanvas = document.getElementById('minimap-canvas');
+  const mmCtx = minimapCanvas.getContext('2d');
+  const controlsLayer = document.getElementById('controls-layer');
+  const btnFinishRun = document.getElementById('btn-finish-run');
+  const btnSneak = document.getElementById('btn-sneak');
+  const btnSnowball = document.getElementById('btn-snowball');
+  const snowballLabel = document.getElementById('snowball-label');
+  const btnAction = document.getElementById('btn-action');
+  const actionIco = document.getElementById('action-ico');
+  const actionLabel = document.getElementById('action-label');
+  const damageVignette = document.getElementById('damage-vignette');
+  const hideVignette = document.getElementById('hide-vignette');
+  const eventToast = document.getElementById('event-toast');
+  const floatLayer = document.getElementById('float-layer');
+  const startOverlay = document.getElementById('start-overlay');
+  const endOverlay = document.getElementById('end-overlay');
+  const cardModeSanta = document.getElementById('card-mode-santa');
+  const cardModeGrinch = document.getElementById('card-mode-grinch');
+  const guideDrawer = document.getElementById('guide-drawer');
+
+  const hudLeftCol = document.getElementById('hud-left-col');
+  const hudRightBtns = document.getElementById('hud-right-btns');
+  function syncHudOffsets() {
+    requestAnimationFrame(() => {
+      if (hudLeftCol && eventToast) {
+        const b = Math.round(hudLeftCol.getBoundingClientRect().bottom + 8);
+        eventToast.style.top = Math.max(56, b) + 'px';
+      }
+      if (hudRightBtns && guideDrawer) {
+        const rb = Math.round(hudRightBtns.getBoundingClientRect().bottom + 8);
+        guideDrawer.style.top = Math.max(52, rb) + 'px';
+      }
+    });
+  }
+
+  let minimapOpen = window.innerWidth >= 640;
+  minimapBody.classList.toggle('hidden', !minimapOpen);
+  minimapCaret.textContent = minimapOpen ? '▾' : '▸';
+  document.getElementById('btn-minimap-toggle').addEventListener('click', (e) => {
+    e.stopPropagation();
+    minimapOpen = !minimapOpen;
+    minimapBody.classList.toggle('hidden', !minimapOpen);
+    minimapCaret.textContent = minimapOpen ? '▾' : '▸';
+    syncHudOffsets();
+  });
+
+  function drawMinimap() {
+    if (!minimapOpen || gameState !== 'playing') return;
+    const W = minimapCanvas.width;
+    const H = minimapCanvas.height;
+    const pad = 6;
+    const mapW = MAP_BOUNDS.maxX - MAP_BOUNDS.minX;
+    const mapH = MAP_BOUNDS.maxZ - MAP_BOUNDS.minZ;
+    const mx = (wx) => pad + ((wx - MAP_BOUNDS.minX) / mapW) * (W - pad * 2);
+    const mz = (wz) => pad + ((wz - MAP_BOUNDS.minZ) / mapH) * (H - pad * 2);
+    const sw = (w) => (w / mapW) * (W - pad * 2);
+    const sh = (d) => (d / mapH) * (H - pad * 2);
+
+    mmCtx.clearRect(0, 0, W, H);
+    mmCtx.fillStyle = '#0a1226';
+    mmCtx.fillRect(0, 0, W, H);
+
+    // 외곽 순환 도로
+    mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    mmCtx.lineWidth = 4;
+    mmCtx.strokeRect(mx(-42.5), mz(-18.5), sw(85.0), sh(45.0));
+
+    // 눈벽 미로
+    mmCtx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+    mazeHedges.forEach((h) => {
+      mmCtx.fillRect(mx(h.cx - h.w / 2), mz(h.cz - h.d / 2), Math.max(2, sw(h.w)), Math.max(2, sh(h.d)));
+    });
+
+    // 닫힌 일반 주택
+    mmCtx.fillStyle = 'rgba(100, 116, 139, 0.55)';
+    closedHouses.forEach((h) => {
+      mmCtx.fillRect(mx(h.cx - h.w / 2), mz(h.cz - h.d / 2), sw(h.w), sh(h.d));
+    });
+
+    // 대형 보너스 집 3채 (황금 테두리 + 남쪽 열린 입구 표시!)
+    bonusHouses.forEach((bh) => {
+      const rx = mx(bh.cx - bh.w / 2);
+      const rz = mz(bh.cz - bh.d / 2);
+      const rw = sw(bh.w);
+      const rh = sh(bh.d);
+      mmCtx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+      mmCtx.fillRect(rx, rz, rw, rh);
+      mmCtx.strokeStyle = '#fbbf24';
+      mmCtx.lineWidth = 1.5;
+      mmCtx.strokeRect(rx, rz, rw, rh);
+      // 남쪽 문 입구 표시 (밝은 노랑 점)
+      mmCtx.fillStyle = '#fef08a';
+      mmCtx.fillRect(mx(bh.cx) - 2.5, rz + rh - 1.5, 5, 3);
+    });
+
+    // 은신처 (초록 점)
+    mmCtx.fillStyle = 'rgba(52, 211, 153, 0.72)';
+    hidingSpots.forEach((hs) => {
+      mmCtx.fillRect(mx(hs.x) - 1.5, mz(hs.z) - 1.5, 3, 3);
+    });
+
+    // 활성 유인 마커 (하늘색 원)
+    activeLures.forEach((l) => {
+      mmCtx.strokeStyle = '#38bdf8';
+      mmCtx.lineWidth = 1.5;
+      mmCtx.beginPath();
+      mmCtx.arc(mx(l.x), mz(l.z), 5, 0, Math.PI * 2);
+      mmCtx.stroke();
+    });
+
+    // 활성 선물 4개
+    activeGifts.forEach((g) => {
+      mmCtx.fillStyle = g.kind === 'indoorBonus' ? '#fbbf24' : (g.kind === 'golden' ? '#fde047' : '#f87171');
+      mmCtx.beginPath();
+      mmCtx.arc(mx(g.spot.x), mz(g.spot.z), g.isBonus ? 3.5 : 2.6, 0, Math.PI * 2);
+      mmCtx.fill();
+    });
+
+    // 활성 상공 서치라이트 (노란/빨간 원)
+    searchlights.forEach((sl) => {
+      if (!sl.active) return;
+      mmCtx.fillStyle = sl.exposeTimer > 0.05 ? 'rgba(244, 63, 94, 0.35)' : 'rgba(253, 224, 71, 0.2)';
+      mmCtx.strokeStyle = sl.exposeTimer > 0.05 ? '#f43f5e' : '#fde047';
+      mmCtx.lineWidth = 1.2;
+      mmCtx.beginPath();
+      mmCtx.arc(mx(sl.group.position.x), mz(sl.group.position.z), Math.max(4, sw(sl.radius)), 0, Math.PI * 2);
+      mmCtx.fill();
+      mmCtx.stroke();
+    });
+
+    // 활성 경비병 & 순찰차 & Lv.5 추적자
+    guards.forEach((g) => {
+      if (!g.active) return;
+      mmCtx.fillStyle = g.state === 'chase' ? '#ef4444' : (g.state === 'investigate' ? '#38bdf8' : '#f59e0b');
+      mmCtx.beginPath();
+      mmCtx.arc(mx(g.root.position.x), mz(g.root.position.z), 2.8, 0, Math.PI * 2);
+      mmCtx.fill();
+    });
+    patrolCars.forEach((pc) => {
+      if (!pc.active) return;
+      mmCtx.fillStyle = pc.id === 1 ? '#fb7185' : '#60a5fa';
+      mmCtx.fillRect(mx(pc.group.position.x) - 2.5, mz(pc.group.position.z) - 2.5, 5, 5);
+    });
+    if (hunterBot.active) {
+      const hx = mx(hunterBot.group.position.x), hz = mz(hunterBot.group.position.z);
+      mmCtx.fillStyle = '#f43f5e';
+      mmCtx.beginPath();
+      mmCtx.moveTo(hx, hz - 4);
+      mmCtx.lineTo(hx + 3.5, hz);
+      mmCtx.lineTo(hx, hz + 4);
+      mmCtx.lineTo(hx - 3.5, hz);
+      mmCtx.closePath();
+      mmCtx.fill();
+    }
+
+    // 플레이어 위치 (밝은 흰 점 + 초록/빨강 테두리)
+    const px = mx(player.pos.x), pz = mz(player.pos.z);
+    mmCtx.fillStyle = '#ffffff';
+    mmCtx.beginPath();
+    mmCtx.arc(px, pz, 3.6, 0, Math.PI * 2);
+    mmCtx.fill();
+    mmCtx.strokeStyle = player.hidingSpot ? '#34d399' : '#38bdf8';
+    mmCtx.lineWidth = 1.6;
+    mmCtx.stroke();
+  }
+
+  let toastTimer = null;
+  function showToast(msg, durationMs) {
+    syncHudOffsets();
+    eventToast.textContent = msg;
+    eventToast.classList.remove('hidden-toast');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => eventToast.classList.add('hidden-toast'), durationMs || 2600);
+  }
+
+  function formatSec(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return m + ':' + (r < 10 ? '0' + r : r);
+  }
+
+  function getComboMultiplier() {
+    return Math.min(3.0, 1.0 + (combo - 1) * 0.25);
+  }
+
+  function projectToScreen(wx, wy, wz) {
+    const v = new THREE.Vector3(wx, wy, wz);
+    v.project(camera);
+    if (v.z > 1) return null;
+    return {
+      x: (v.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-v.y * 0.5 + 0.5) * window.innerHeight
+    };
+  }
+
+  function spawnFloatingText(wx, wy, wz, text, colorCss) {
+    const p = projectToScreen(wx, wy, wz);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'float-pop';
+    el.textContent = text;
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.color = colorCss || '#fde047';
+    floatLayer.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1120);
+  }
+
+  function updateNearestGuide() {
+    if (!activeGifts.length) return;
+    let best = activeGifts[0], bestD = Infinity;
+    for (let i = 0; i < activeGifts.length; i++) {
+      const g = activeGifts[i];
+      const d = Math.hypot(g.spot.x - player.pos.x, g.spot.z - player.pos.z);
+      if (d < bestD) { bestD = d; best = g; }
+    }
+    const label = best.kind === 'indoorBonus'
+      ? T('🏠 보너스 실내', '🏠 Bonus House')
+      : (best.kind === 'golden' ? T('🌟 황금 선물', '🌟 Gold Gift') : T('🎁 선물', '🎁 Gift'));
+    hudNearest.textContent = '🧭 ' + label + ' ' + Math.round(bestD) + 'm';
+  }
+
+  function updateHUD() {
+    hudModeIco.textContent = gameMode === 'grinch' ? '🤢' : '🎅';
+    hudScore.textContent = score.toLocaleString(isEn() ? 'en-US' : 'ko-KR');
+    hudCombo.textContent = 'x' + getComboMultiplier().toFixed(1);
+    hudComboBar.style.width = (combo > 1 ? Math.max(0, Math.min(100, (comboTimer / COMBO_MAX_TIME) * 100)) : 0) + '%';
+    hudGifts.textContent = String(giftsCount);
+    hudGiftsSm.textContent = String(giftsCount);
+    const meta = LEVEL_META[alertLevel] || LEVEL_META[1];
+    hudLevel.textContent = alertLevel >= 5 ? 'Lv.5 🔥x2' : ('Lv.' + alertLevel);
+    hudLevel.className = 'text-xs font-extrabold tabular-nums ' + meta.color;
+    hudPhaseTag.textContent = '· ' + (isEn() ? meta.enTag : meta.tag);
+    hudPhaseTag.className = meta.color;
+
+    const remaining = Math.max(0, RUN_TIME_LIMIT - survivedSec);
+    hudTimeLeft.textContent = formatSec(Math.ceil(remaining));
+    hudTimeSm.textContent = formatSec(survivedSec);
+    if (remaining <= 20) {
+      hudTimerPill.className = 'flex items-center gap-1 text-xs sm:text-sm font-black text-rose-400 tabular-nums animate-pulse';
+    } else if (remaining <= 60) {
+      hudTimerPill.className = 'flex items-center gap-1 text-xs sm:text-sm font-black text-amber-300 tabular-nums';
+    } else {
+      hudTimerPill.className = 'flex items-center gap-1 text-xs sm:text-sm font-black text-emerald-300 tabular-nums';
+    }
+
+    if (gameMode === 'grinch') {
+      hudSackWrap.classList.remove('hidden');
+      hudSackWrapSm.classList.remove('hidden');
+      hudSack.textContent = String(carryingCount);
+      hudSackSm.textContent = String(carryingCount);
+    } else {
+      hudSackWrap.classList.add('hidden');
+      hudSackWrapSm.classList.add('hidden');
+    }
+
+    let hStr = '';
+    for (let i = 0; i < 3; i++) hStr += i < hearts ? '❤️' : '🖤';
+    hudHearts.textContent = hStr;
+
+    if (player.sneaking) btnSneak.classList.add('bg-sky-500/30', 'border-sky-300/70', 'text-sky-100');
+    else btnSneak.classList.remove('bg-sky-500/30', 'border-sky-300/70', 'text-sky-100');
+
+    if (player.snowballCd > 0) {
+      snowballLabel.textContent = player.snowballCd.toFixed(1) + 's';
+      btnSnowball.style.opacity = '0.55';
+    } else {
+      snowballLabel.textContent = T('눈덩이', 'Snowball');
+      btnSnowball.style.opacity = '1';
+    }
+    updateNearestGuide();
+  }
+
+  function selectGameMode(mode) {
+    gameMode = mode === 'grinch' ? 'grinch' : 'santa';
+    if (gameMode === 'santa') {
+      cardModeSanta.classList.add('selected-santa');
+      cardModeGrinch.classList.remove('selected-grinch');
+    } else {
+      cardModeSanta.classList.remove('selected-santa');
+      cardModeGrinch.classList.add('selected-grinch');
+    }
+    loadPlayerModel(gameMode);
+    sledGroup.visible = gameMode === 'grinch';
+  }
+  cardModeSanta.addEventListener('click', () => selectGameMode('santa'));
+  cardModeGrinch.addEventListener('click', () => selectGameMode('grinch'));
+  try {
+    selectGameMode(localStorage.getItem('whoville_last_avatar') === 'grinch' ? 'grinch' : 'santa');
+  } catch (_) {
+    selectGameMode('santa');
+  }
+
+  function clearActiveLures() {
+    while (activeLures.length) {
+      const l = activeLures.pop();
+      scene.remove(l.group);
+      if (l.badge.parentNode) l.badge.parentNode.removeChild(l.badge);
+    }
+  }
+
+  function resetNPCs() {
+    clearActiveLures();
+    sleepers.forEach((s) => { s.wakeGauge = 0; s.awakeTimer = 0; s.badge.classList.add('hidden'); });
+    guards.forEach((g) => {
+      g.active = g.minLevel <= 1;
+      g.root.visible = g.active;
+      g.root.position.set(g.waypoints[0].x, 0, g.waypoints[0].z);
+      g.wpIdx = 1; g.state = 'patrol'; g.luredBySnowball = false; g.alertGauge = 0;
+      g.targetPos = null; g.waitTimer = 0; g.scanTimer = 0; g.radioCd = 0;
+      g.range = g.baseRange;
+      g.cone.scale.set(1, 1, 1);
+      g.lureLine.visible = false;
+      g.badge.classList.add('hidden');
+    });
+    dogBot.group.position.set(dogBot.waypoints[0].x, 0, dogBot.waypoints[0].z);
+    dogBot.wpIdx = 1; dogBot.barkCd = 0; dogBot.barkAnim = 0; dogBot.distractPos = null; dogBot.distractTimer = 0;
+    dogBot.badge.classList.add('hidden');
+
+    catBot.group.position.set(catBot.waypoints[0].x, 0, catBot.waypoints[0].z);
+    catBot.wpIdx = 1; catBot.startleCd = 0; catBot.fleeTimer = 0;
+    catBot.badge.classList.add('hidden');
+
+    patrolCars.forEach((pc) => {
+      pc.active = pc.minLevel <= 1;
+      pc.group.visible = pc.active;
+      pc.group.position.set(pc.startPos.x, 0, pc.startPos.z);
+      pc.wpIdx = 0; pc.yaw = pc.startYaw; pc.beamTimer = 0; pc.honkCd = 0;
+      pc.badge.classList.add('hidden');
+    });
+
+    searchlights.forEach((sl) => {
+      sl.active = false;
+      sl.group.visible = false;
+      sl.exposeTimer = 0;
+      sl.warnBeepCd = 0;
+      sl.badge.classList.add('hidden');
+    });
+
+    hunterBot.active = false;
+    hunterBot.group.visible = false;
+    hunterBot.group.position.set(0, 0, -14.0);
+    hunterBot.scentTimer = 0;
+    hunterBot.distractTimer = 0;
+    hunterBot.distractPos = null;
+    hunterBot.badge.classList.add('hidden');
+    scene.fog.color.setHex(0x070d1e);
+  }
+
+  function applyAlertLevelUnlocks(newLv) {
+    alertLevel = newLv;
+    guards.forEach((g) => {
+      if (!g.active && alertLevel >= g.minLevel) {
+        g.active = true;
+        g.root.visible = true;
+        g.root.position.set(g.waypoints[0].x, 0, g.waypoints[0].z);
+        g.wpIdx = 1;
+        g.state = 'patrol';
+      }
+      if (alertLevel >= 2) {
+        g.range = g.baseRange * 1.12;
+        g.cone.scale.set(1.08, 1, 1.12);
+      }
+    });
+    patrolCars.forEach((pc) => {
+      if (!pc.active && alertLevel >= pc.minLevel) {
+        pc.active = true;
+        pc.group.visible = true;
+        pc.group.position.set(pc.startPos.x, 0, pc.startPos.z);
+        pc.wpIdx = 0;
+      }
+    });
+    searchlights.forEach((sl) => {
+      if (!sl.active && alertLevel >= sl.minLevel) {
+        sl.active = true;
+        sl.group.visible = true;
+      }
+    });
+    if (alertLevel >= 5 && !hunterBot.active) {
+      hunterBot.active = true;
+      hunterBot.group.visible = true;
+      // 플레이어와 멀리 떨어진 중앙 북측에서 스폰
+      const sx = player.pos.z < 0 ? 0 : 0;
+      const sz = player.pos.z < 0 ? 18.0 : -16.0;
+      hunterBot.group.position.set(sx, 0, sz);
+      hunterBot.targetPos = { x: player.pos.x, z: player.pos.z };
+      hunterBot.scentTimer = 2.0;
+    }
+
+    if (alertLevel === 2) {
+      SFX.levelUp();
+      showToast(T('🚨 경계 Lv.2! 북쪽 정예 경비 합류 + 경비병이 골목을 두리번거려요! (점수 +15%)', '🚨 Alert Lv.2! North Guard deployed + guards scan corners! (+15% Score)'), 3600);
+    } else if (alertLevel === 3) {
+      SFX.sirenAlert();
+      showToast(T('🔦 경계 Lv.3! 상공 서치라이트 가동! 은신처나 보너스 집 안으로 피하세요! (점수 +30%)', '🔦 Alert Lv.3! Overhead Searchlight active! Hide in bunkers or houses! (+30% Score)'), 4000);
+    } else if (alertLevel === 4) {
+      SFX.sirenAlert();
+      showToast(T('🚓 경계 Lv.4! 광장 경비·역방향 2호차 투입 + 경비병 무전 지원 호출! (점수 +50%)', '🚓 Alert Lv.4! Plaza Guard, Patrol Car #2 & Radio Backup active! (+50% Score)'), 4000);
+    } else if (alertLevel === 5) {
+      SFX.sirenAlert();
+      showToast(T('🔥 파이널 러시 Lv.5! 서치라이트 2대 + 그림자 추적자 출현! 모든 점수 2배!!', '🔥 FINAL RUSH Lv.5! 2 Searchlights + Shadow Hunter! DOUBLE SCORE!!'), 4600);
+    }
+    updateHUD();
+  }
+
+  function checkLevelProgression() {
+    if (gameState !== 'playing') return;
+    // 시간 경과(매 1분) 또는 선물 개수(6 / 12 / 19 / 27) 중 먼저 도달한 기준으로 단계 상승!
+    let targetLv = 1;
+    if (survivedSec >= 240 || giftsCount >= 27) targetLv = 5;
+    else if (survivedSec >= 180 || giftsCount >= 19) targetLv = 4;
+    else if (survivedSec >= 120 || giftsCount >= 12) targetLv = 3;
+    else if (survivedSec >= 60 || giftsCount >= 6) targetLv = 2;
+    if (targetLv > alertLevel) {
+      applyAlertLevelUnlocks(targetLv);
+    }
+  }
+
+  function startGame() {
+    ensureAudio();
+    score = 0; giftsCount = 0; carryingCount = 0; hearts = 3;
+    alertLevel = 1; combo = 1; maxCombo = 1; comboTimer = 0;
+    survivedSec = 0; scoreSubmittedThisRun = false;
+
+    player.pos.copy(SPAWN_POS);
+    player.yaw = Math.PI;
+    player.sneaking = false;
+    sneakToggleLocked = false;
+    player.hidingSpot = null;
+    player.hideStayTimer = 0;
+    player.invulnTimer = 3.5;
+    player.snowballCd = 0;
+    playerGroup.position.copy(player.pos);
+    playerMeshHolder.visible = true;
+    hideVignette.classList.remove('show');
+    damageVignette.classList.remove('show');
+
+    loadPlayerModel(gameMode);
+    sledGroup.visible = gameMode === 'grinch';
+    resetNPCs();
+    clearActiveGifts();
+    ensureActiveGifts();
+
+    gameState = 'playing';
+    startOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    guideDrawer.classList.add('collapsed');
+    controlsLayer.classList.remove('hidden');
+    subHudBar.classList.remove('hidden');
+    minimapBox.classList.remove('hidden');
+    btnFinishRun.classList.remove('hidden');
+    updateHUD();
+    syncHudOffsets();
+
+    showToast(T('⏱️ 5분 타임어택 시작! 새벽까지 버티면 완주 보너스 + 마지막 1분 점수 2배!', '⏱️ 5-Min Time Attack! Survive till dawn for bonus + 2x score in the final minute!'), 3800);
+  }
+
+  function endGame(reasonText) {
+    if (gameState === 'ended') return;
+    gameState = 'ended';
+    resetAllInputs();
+    controlsLayer.classList.add('hidden');
+    subHudBar.classList.add('hidden');
+    minimapBox.classList.add('hidden');
+    btnFinishRun.classList.add('hidden');
+    hideVignette.classList.remove('show');
+    bonusHouses.forEach((h) => h.badge.classList.add('hidden'));
+    searchlights.forEach((sl) => sl.badge.classList.add('hidden'));
+    hunterBot.badge.classList.add('hidden');
+    clearActiveLures();
+    scene.fog.color.setHex(0x070d1e);
+
+    document.getElementById('end-subtitle').textContent = reasonText || T('작전 종료', 'Run Complete');
+    document.getElementById('end-title').textContent = isEn()
+      ? ((gameMode === 'grinch' ? '🤢 Grinch' : '🎅 Santa') + ' Run Summary')
+      : ((gameMode === 'grinch' ? '🤢 그린치' : '🎅 산타') + ' 잠입 정산');
+    document.getElementById('end-score').textContent = score.toLocaleString(isEn() ? 'en-US' : 'ko-KR');
+    document.getElementById('end-gifts').textContent = String(giftsCount);
+    document.getElementById('end-combo').textContent = 'x' + Math.min(3.0, 1.0 + (maxCombo - 1) * 0.25).toFixed(1) + ' (' + maxCombo + T('연속)', 'x)');
+    document.getElementById('end-time').textContent = formatSec(survivedSec);
+
+    const submitBtn = document.getElementById('btn-submit-score');
+    const submitMsg = document.getElementById('score-submit-msg');
+    submitBtn.disabled = false;
+    submitBtn.textContent = T('기록 등록', 'Save Score');
+    submitMsg.className = 'text-[11px] font-bold text-slate-400';
+    submitMsg.textContent = currentAuthUser
+      ? T('✅ 로그인 계정으로 등록됩니다 (직접 삭제 가능).', '✅ Saving with your signed-in account (deletable anytime).')
+      : T('로그인 없이 바로 등록할 수 있어요 (직접 삭제는 로그인 기록만 가능).', 'No sign-in required to save (sign in to delete your own scores).');
+
+    prefillNickname();
+    renderLeaderboards();
+    endOverlay.classList.remove('hidden');
+  }
+
+  let camShake = 0;
+  function hurtPlayer(reasonMsg) {
+    if (gameState !== 'playing' || player.invulnTimer > 0) return;
+    hearts = Math.max(0, hearts - 1);
+    player.invulnTimer = 3.0;
+    combo = 1; comboTimer = 0;
+    if (gameMode === 'grinch' && carryingCount > 0) carryingCount = Math.max(0, carryingCount - 1);
+    camShake = 0.42;
+    SFX.caught();
+    damageVignette.classList.add('show');
+    setTimeout(() => damageVignette.classList.remove('show'), 420);
+    spawnFloatingText(player.pos.x, 2.2, player.pos.z, T('💔 발각! -1 하트', '💔 Spotted! -1 Heart'), '#fb7185');
+    showToast(reasonMsg || T('🚨 발각됐어요! 무적 시간 동안 안전하게 벗어나세요!', '🚨 Spotted! Escape while invincible!'), 2600);
+
+    guards.forEach((g) => {
+      if (g.state === 'chase') {
+        g.state = 'cooldown'; g.luredBySnowball = false; g.alertGauge = 0.2; g.waitTimer = 2.6;
+        g.lureLine.visible = false;
+      }
+    });
+    updateHUD();
+    if (hearts <= 0) setTimeout(() => endGame(T('하트를 모두 소진했어요!', 'Out of hearts!')), 550);
+  }
+
+  // =========================================================
+  // 10. 컨텍스트 액션 & 체감 확실한 눈덩이 소리 유인
+  // =========================================================
+  function computeContextAction() {
+    if (player.hidingSpot) return { type: 'exitHide', target: player.hidingSpot };
+    if (gameMode === 'grinch' && carryingCount > 0) {
+      if (Math.hypot(player.pos.x - SLED_POS.x, player.pos.z - SLED_POS.z) <= 2.9) {
+        return { type: 'sled', target: SLED_POS };
+      }
+    }
+    let nearestGift = null, bestGiftD = 2.4;
+    for (let i = 0; i < activeGifts.length; i++) {
+      const g = activeGifts[i];
+      const d = Math.hypot(player.pos.x - g.spot.x, player.pos.z - g.spot.z);
+      if (d < bestGiftD) { bestGiftD = d; nearestGift = g; }
+    }
+    if (nearestGift) return { type: 'gift', target: nearestGift };
+
+    let nearestHide = null, bestHideD = 2.3;
+    for (let i = 0; i < hidingSpots.length; i++) {
+      const hs = hidingSpots[i];
+      const d = Math.hypot(player.pos.x - hs.x, player.pos.z - hs.z);
+      if (d < bestHideD) { bestHideD = d; nearestHide = hs; }
+    }
+    if (nearestHide) return { type: 'hide', target: nearestHide };
+    return null;
+  }
+
+  function updateActionButtonUI() {
+    const act = computeContextAction();
+    if (!act) {
+      actionIco.textContent = gameMode === 'grinch' ? '🎁' : '🎄';
+      actionLabel.textContent = T('선물·은신처 접근', 'Near Gift / Cover');
+      btnAction.className = 'ctrl-btn px-5 py-3.5 rounded-2xl bg-slate-800/80 border border-white/15 text-slate-400 text-sm font-black shadow-xl flex items-center gap-2 min-w-[168px] justify-center';
+      return;
+    }
+    if (act.type === 'exitHide') {
+      actionIco.textContent = '👀'; actionLabel.textContent = T('은신 해제', 'Leave Cover');
+      btnAction.className = 'ctrl-btn px-5 py-3.5 rounded-2xl bg-emerald-500/90 border border-emerald-200 text-slate-950 text-sm font-black shadow-2xl flex items-center gap-2 min-w-[168px] justify-center';
+    } else if (act.type === 'sled') {
+      actionIco.textContent = '🛷'; actionLabel.textContent = carryingCount >= 3 ? T('대량 정산 (+보너스!)', 'Big Sled Drop (+Bonus!)') : T('썰매에 내려놓기', 'Drop at Sled');
+      btnAction.className = 'ctrl-btn px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 border border-white/60 text-slate-950 text-sm font-black shadow-2xl flex items-center gap-2 min-w-[168px] justify-center';
+    } else if (act.type === 'gift') {
+      const k = act.target.kind;
+      actionIco.textContent = k === 'indoorBonus' ? '🏠' : (k === 'golden' ? '🌟' : '🎁');
+      actionLabel.textContent = k === 'indoorBonus'
+        ? (gameMode === 'grinch' ? T('실내 보너스 훔치기!', 'Steal Indoor Bonus!') : T('실내 보너스 배달!', 'Deliver Indoor Bonus!'))
+        : (gameMode === 'grinch'
+          ? (k === 'golden' ? T('황금 선물 훔치기!', 'Steal Gold Gift!') : T('선물 몰래 훔치기', 'Steal Gift'))
+          : (k === 'golden' ? T('황금 선물 배달!', 'Deliver Gold Gift!') : T('선물 몰래 배달', 'Deliver Gift')));
+      btnAction.className = 'ctrl-btn px-5 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 border border-amber-100 text-slate-950 text-sm font-black shadow-2xl flex items-center gap-2 min-w-[168px] justify-center';
+    } else if (act.type === 'hide') {
+      actionIco.textContent = '🎄';
+      actionLabel.textContent = isEn() ? ('Hide in ' + (act.target.enLabel || 'Cover')) : (act.target.label + ' 숨기');
+      btnAction.className = 'ctrl-btn px-5 py-3.5 rounded-2xl bg-emerald-600/90 border border-emerald-300/80 text-white text-sm font-black shadow-2xl flex items-center gap-2 min-w-[168px] justify-center';
+    }
+  }
+
+  function triggerPrimaryAction() {
+    if (gameState !== 'playing') return;
+    ensureAudio();
+    const act = computeContextAction();
+    if (!act) return;
+
+    if (act.type === 'exitHide') {
+      player.hidingSpot = null;
+      player.hideStayTimer = 0;
+      playerMeshHolder.visible = true;
+      hideVignette.classList.remove('show');
+      SFX.hide(false);
+      return;
+    }
+    if (act.type === 'hide') {
+      player.hidingSpot = act.target;
+      player.hideStayTimer = 0;
+      player.pos.set(act.target.x, 0, act.target.z);
+      playerMeshHolder.visible = false;
+      hideVignette.classList.add('show');
+      SFX.hide(true);
+      spawnFloatingText(act.target.x, 2.0, act.target.z, T('🤫 은신 중!', '🤫 Hidden!'), '#34d399');
+      return;
+    }
+    if (act.type === 'sled') {
+      const count = carryingCount;
+      const feverMult = alertLevel >= 5 ? 2.0 : 1.0;
+      const bonus = Math.round((count >= 3 ? count * 120 + 150 : count * 65) * getComboMultiplier() * feverMult);
+      score = Math.min(50000, score + bonus);
+      carryingCount = 0;
+      comboTimer = COMBO_MAX_TIME;
+      SFX.sledBonus();
+      spawnSparkBurst(SLED_POS.x, 1.0, SLED_POS.z, 0x4ade80, 24);
+      spawnFloatingText(SLED_POS.x, 2.4, SLED_POS.z, (alertLevel >= 5 ? T('🔥 2배 썰매 +', '🔥 2x Sled +') : T('🛷 썰매 정산 +', '🛷 Sled +')) + bonus + T('점!', ' pts!'), '#4ade80');
+      showToast(isEn() ? ('🛷 Dropped ' + count + ' gifts at sled! +' + bonus + ' bonus pts!') : ('🛷 썰매에 ' + count + '개 정산 완료! +' + bonus + '점 보너스!'), 2400);
+      updateHUD();
+      return;
+    }
+    if (act.type === 'gift') {
+      const g = act.target;
+      const idx = activeGifts.indexOf(g);
+      if (idx === -1) return;
+      activeGifts.splice(idx, 1);
+      scene.remove(g.root);
+
+      giftsCount += 1;
+      if (comboTimer > 0) combo = Math.min(50, combo + 1);
+      else combo = 1;
+      if (combo > maxCombo) maxCombo = combo;
+      comboTimer = COMBO_MAX_TIME;
+
+      const levelMult = (LEVEL_META[alertLevel] || LEVEL_META[1]).mult;
+      const basePts = g.kind === 'indoorBonus' ? 300 : (g.kind === 'golden' ? 200 : 100);
+      const gained = Math.round(basePts * getComboMultiplier() * levelMult);
+      score = Math.min(50000, score + gained);
+
+      if (gameMode === 'grinch') {
+        carryingCount += 1;
+        if (carryingCount === 3) showToast(T('🎒 자루가 3개 찼어요! 남쪽 입구 썰매에 내려놓으면 대량 보너스!', '🎒 Sack has 3 gifts! Drop them at the South Sled for a huge bonus!'), 2800);
+      }
+
+      SFX.gift(combo, g.isBonus);
+      spawnSparkBurst(g.spot.x, 1.0, g.spot.z, g.isBonus ? 0xfbbf24 : 0x38bdf8, g.isBonus ? 22 : 12);
+      const prefix = alertLevel >= 5
+        ? (g.kind === 'indoorBonus' ? T('🔥2배 실내 +', '🔥2x Indoor +') : T('🔥2배 +', '🔥2x +'))
+        : (g.kind === 'indoorBonus' ? T('🏠 실내 보너스 +', '🏠 Indoor +') : (g.kind === 'golden' ? '🌟 +' : '+'));
+      spawnFloatingText(
+        g.spot.x, 2.2, g.spot.z,
+        prefix + gained + (combo >= 2 ? ' (x' + getComboMultiplier().toFixed(1) + ')' : ''),
+        alertLevel >= 5 ? '#fb7185' : (g.isBonus ? '#fde047' : '#ffffff')
+      );
+
+      checkLevelProgression();
+      ensureActiveGifts(g.spot.id);
+      updateHUD();
+    }
+  }
+
+  function throwSnowball() {
+    if (gameState !== 'playing' || player.snowballCd > 0 || player.hidingSpot) return;
+    ensureAudio();
+    player.snowballCd = 3.5;
+    SFX.snowballThrow();
+
+    const start = new THREE.Vector3(player.pos.x, 1.25, player.pos.z);
+    const dist = 9.5;
+    const tx = Math.max(MAP_BOUNDS.minX + 1.2, Math.min(MAP_BOUNDS.maxX - 1.2, player.pos.x + Math.sin(player.yaw) * dist));
+    const tz = Math.max(MAP_BOUNDS.minZ + 1.2, Math.min(MAP_BOUNDS.maxZ - 1.2, player.pos.z + Math.cos(player.yaw) * dist));
+
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.26, 10, 8),
+      mat(0xe0f2fe, { emissive: 0x38bdf8, emissiveIntensity: 1.2 })
+    );
+    mesh.position.copy(start);
+    scene.add(mesh);
+
+    snowballs.push({ mesh: mesh, start: start, target: new THREE.Vector3(tx, 0.25, tz), t: 0, dur: 0.44 });
+    updateHUD();
+  }
+
+  function triggerNoiseEvent(nx, nz, radius, sourceLabel) {
+    let luredGuards = 0;
+    let luredDog = false;
+
+    // 3겹 하늘색 음파 링 (눈덩이일 때 특히 선명하게!)
+    if (sourceLabel === 'snowball') {
+      spawnSoundRipple(nx, nz, 9.5, 0x38bdf8, 0.0);
+      spawnSoundRipple(nx, nz, 9.5, 0x7dd3fc, 0.16);
+      spawnSoundRipple(nx, nz, 9.5, 0xe0f2fe, 0.32);
+    } else {
+      spawnSoundRipple(nx, nz, Math.min(6.5, radius * 0.4), 0xf59e0b, 0.0);
+    }
+
+    guards.forEach((g) => {
+      if (!g.active) return;
+      const d = Math.hypot(g.root.position.x - nx, g.root.position.z - nz);
+      if (d <= radius) {
+        const distPlayer = Math.hypot(g.root.position.x - player.pos.x, g.root.position.z - player.pos.z);
+        if (g.state === 'chase' && distPlayer < 4.0) return;
+
+        g.state = 'investigate';
+        g.luredBySnowball = (sourceLabel === 'snowball');
+        g.targetPos = { x: nx, z: nz };
+        g.waitTimer = alertLevel >= 4 ? 3.4 : 4.4;
+        g.alertGauge = Math.max(g.alertGauge, 0.42);
+        g.yaw = Math.atan2(nx - g.root.position.x, nz - g.root.position.z);
+        luredGuards += 1;
+        if (sourceLabel === 'snowball') {
+          spawnFloatingText(g.root.position.x, 2.9, g.root.position.z, T('👂 어? 무슨 소리지!', '👂 Huh? What was that!'), '#38bdf8');
+        }
+      }
+    });
+
+    if (sourceLabel === 'snowball') {
+      const dd = Math.hypot(dogBot.group.position.x - nx, dogBot.group.position.z - nz);
+      if (dd <= radius) {
+        dogBot.distractPos = { x: nx, z: nz };
+        dogBot.distractTimer = 4.6;
+        luredDog = true;
+        spawnFloatingText(dogBot.group.position.x, 1.8, dogBot.group.position.z, T('🐶 킁킁? 저기 뭐지!', '🐶 Sniff? Over there!'), '#38bdf8');
+      }
+      let luredHunter = false;
+      if (hunterBot.active) {
+        const dh = Math.hypot(hunterBot.group.position.x - nx, hunterBot.group.position.z - nz);
+        if (dh <= radius) {
+          hunterBot.distractPos = { x: nx, z: nz };
+          hunterBot.distractTimer = 3.6;
+          luredHunter = true;
+          spawnFloatingText(hunterBot.group.position.x, 2.1, hunterBot.group.position.z, T('🔴 킁? 소리 확인!', '🔴 Checking sound!'), '#38bdf8');
+        }
+      }
+
+      const totalLured = luredGuards + (luredDog ? 1 : 0) + (luredHunter ? 1 : 0);
+      SFX.snowballHit(totalLured > 0);
+      createLureMarker(nx, nz, totalLured);
+
+      if (luredHunter) {
+        showToast(T('❄️ 유인 대성공! 그림자 추적자까지 눈덩이 쪽으로 돌렸어요!', '❄️ Great lure! Even the Shadow Hunter chased the snowball!'), 2800);
+      } else if (luredGuards > 0) {
+        showToast(isEn() ? ('❄️ Lured ' + luredGuards + ' Nutcracker guard(s) toward the snowball!') : ('❄️ 유인 성공! 호두까기 경비 ' + luredGuards + '명이 눈덩이 소리를 확인하러 이동해요!'), 2800);
+      } else if (luredDog) {
+        showToast(T('❄️ 강아지 시선을 눈덩이 쪽으로 돌렸어요!', '❄️ Distracted the dog with your snowball!'), 2400);
+      } else {
+        showToast(T('❄️ 눈덩이 착지! (반경 22m 안에 들을 경비나 동물이 없어요)', '❄️ Snowball landed! (No guards or pets within 22m)'), 2200);
+      }
+    }
+  }
+
+  // =========================================================
+  // 11. 입력 제어 (WASD · 조이스틱 · 높은 항공뷰 드래그/핀치/휠)
+  // =========================================================
+  const keys = {};
+  const joyZone = document.getElementById('joy-zone');
+  const joyKnob = document.getElementById('joy-knob');
+  const joy = { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 };
+
+  // 높은 항공뷰 + 살짝 입체 기울기 (~64°) — 장애물에 가림 0%!
+  let camYaw = 0;
+  let camPitch = 1.12;
+  let camDist = 25.5;
+  const CAM_DIST_MIN = 15.0;
+  const CAM_DIST_MAX = 40.0;
+  let sneakToggleLocked = false;
+
+  function resetAllInputs() {
+    Object.keys(keys).forEach((k) => { keys[k] = false; });
+    joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+    if (e.code === 'Escape') { guideDrawer.classList.add('collapsed'); return; }
+    if (gameState !== 'playing') return;
+    if (e.code === 'Space' || e.code === 'KeyF') { e.preventDefault(); triggerPrimaryAction(); return; }
+    if (e.code === 'KeyE') { e.preventDefault(); throwSnowball(); return; }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { player.sneaking = true; updateHUD(); }
+    keys[e.code] = true;
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !sneakToggleLocked) {
+      player.sneaking = false; updateHUD();
+    }
+  });
+  window.addEventListener('blur', resetAllInputs);
+
+  btnSneak.addEventListener('pointerdown', (e) => e.stopPropagation());
+  btnSneak.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sneakToggleLocked = !sneakToggleLocked;
+    player.sneaking = sneakToggleLocked;
+    updateHUD();
+  });
+  btnSnowball.addEventListener('pointerdown', (e) => e.stopPropagation());
+  btnSnowball.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
+  btnAction.addEventListener('pointerdown', (e) => e.stopPropagation());
+  btnAction.addEventListener('click', (e) => { e.stopPropagation(); triggerPrimaryAction(); });
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    joy.active = true; joy.id = e.pointerId;
+    try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+    const r = joyZone.getBoundingClientRect();
+    joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
+    moveJoy(e.clientX, e.clientY);
+  });
+  function moveJoy(px, py) {
+    let dx = px - joy.cx, dy = py - joy.cy;
+    const d = Math.hypot(dx, dy);
+    if (d > 38) { dx = (dx / d) * 38; dy = (dy / d) * 38; }
+    joy.dx = dx / 38; joy.dy = dy / 38;
+    joyKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+  }
+  joyZone.addEventListener('pointermove', (e) => { if (joy.active && e.pointerId === joy.id) moveJoy(e.clientX, e.clientY); });
+  function endJoy(e) {
+    if (!joy.active) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== joy.id) return;
+    joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+  joyZone.addEventListener('pointerup', endJoy);
+  joyZone.addEventListener('pointercancel', endJoy);
+
+  const activePointers = new Map();
+  let lastPinchDist = null;
+  let lastDragPos = null;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (activePointers.size === 1) {
+      lastDragPos = { x: e.clientX, y: e.clientY }; lastPinchDist = null;
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      lastDragPos = null;
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1 && lastDragPos) {
+      const dx = e.clientX - lastDragPos.x;
+      const dy = e.clientY - lastDragPos.y;
+      lastDragPos = { x: e.clientX, y: e.clientY };
+      camYaw -= dx * 0.0065;
+      camPitch = Math.max(0.55, Math.min(1.42, camPitch + dy * 0.005));
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist !== null) {
+        camDist = Math.max(CAM_DIST_MIN, Math.min(CAM_DIST_MAX, camDist - (dist - lastPinchDist) * 0.055));
+      }
+      lastPinchDist = dist;
+    }
+  });
+  function releaseCanvasPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1) {
+      const pt = Array.from(activePointers.values())[0];
+      lastDragPos = { x: pt.x, y: pt.y }; lastPinchDist = null;
+    } else { lastDragPos = null; lastPinchDist = null; }
+  }
+  canvas.addEventListener('pointerup', releaseCanvasPointer);
+  canvas.addEventListener('pointercancel', releaseCanvasPointer);
+  canvas.addEventListener('wheel', (e) => {
+    if (gameState !== 'playing') return;
+    e.preventDefault();
+    camDist = Math.max(CAM_DIST_MIN, Math.min(CAM_DIST_MAX, camDist + e.deltaY * 0.018));
+  }, { passive: false });
+
+  document.getElementById('btn-bgm-hud').addEventListener('click', toggleStealthBgm);
+  document.getElementById('btn-bgm-drawer').addEventListener('click', toggleStealthBgm);
+  document.getElementById('btn-guide').addEventListener('click', () => {
+    syncHudOffsets();
+    guideDrawer.classList.toggle('collapsed');
+  });
+  document.getElementById('btn-guide-close').addEventListener('click', () => guideDrawer.classList.add('collapsed'));
+  btnFinishRun.addEventListener('click', () => { if (gameState === 'playing') endGame(T('직접 정산을 마쳤어요!', 'Finished early!')); });
+  document.getElementById('btn-start-game').addEventListener('click', startGame);
+  document.getElementById('btn-retry').addEventListener('click', startGame);
+  document.getElementById('btn-back-menu').addEventListener('click', () => {
+    endOverlay.classList.add('hidden');
+    startOverlay.classList.remove('hidden');
+    gameState = 'menu';
+    renderLeaderboards();
+  });
+
+  // =========================================================
+  // 12. Firebase 실시간 랭킹 & Auth UI & 다국어 전환 연동
+  // =========================================================
+  let allScores = [];
+  let rankFilter = 'all';
+  let currentAuthUser = null;
+  let pendingDeleteScoreId = null;
+
+  const startRankList = document.getElementById('start-rank-list');
+  const endRankList = document.getElementById('end-rank-list');
+  const btnStartAuth = document.getElementById('btn-start-auth');
+  const btnEndAuth = document.getElementById('btn-end-auth');
+  const inputPlayerName = document.getElementById('input-player-name');
+
+  function prefillNickname() {
+    if (inputPlayerName.value.trim()) return;
+    try {
+      const saved = localStorage.getItem('whoville_guest_nick');
+      if (saved) { inputPlayerName.value = saved.slice(0, 12); return; }
+    } catch (_) {}
+    inputPlayerName.value = (currentAuthUser && currentAuthUser.displayName)
+      ? currentAuthUser.displayName.slice(0, 12)
+      : T('눈사람요원', 'SnowAgent');
+  }
+
+  function updateAuthButtons() {
+    if (currentAuthUser) {
+      const shortName = (currentAuthUser.displayName || T('로그인됨', 'Signed In')).slice(0, 8);
+      btnStartAuth.textContent = '👤 ' + shortName + (currentAuthUser.isAdmin ? T(' (관리자)', ' (Admin)') : '');
+      btnEndAuth.textContent = T('로그아웃 (', 'Sign out (') + shortName + ')';
+    } else {
+      btnStartAuth.textContent = T('🔑 로그인', '🔑 Sign In');
+      btnEndAuth.textContent = T('🔑 Google 로그인', '🔑 Google Sign In');
+    }
+    renderLeaderboards();
+  }
+
+  async function toggleGoogleAuth() {
+    const fb = window.__whovilleStealthFirebase;
+    if (!fb) return;
+    try {
+      if (currentAuthUser) await fb.signOutUser();
+      else {
+        await fb.signInWithGoogle();
+        const prof = await fb.loadUserProfile();
+        if (prof && prof.nickname) inputPlayerName.value = String(prof.nickname).slice(0, 12);
+      }
+    } catch (err) { console.error('Auth error:', err); }
+  }
+  btnStartAuth.addEventListener('click', toggleGoogleAuth);
+  btnEndAuth.addEventListener('click', toggleGoogleAuth);
+
+  function setRankFilter(next) {
+    rankFilter = next;
+    ['start-rank-tabs', 'end-rank-tabs'].forEach((id) => {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      wrap.querySelectorAll('button').forEach((btn) => {
+        const active = btn.getAttribute('data-filter') === rankFilter;
+        btn.className = active
+          ? 'px-2 py-0.5 rounded-lg bg-amber-400/20 text-amber-200 border border-amber-300/40'
+          : 'px-2 py-0.5 rounded-lg bg-white/5 text-slate-300 border border-white/10';
+      });
+    });
+    renderLeaderboards();
+  }
+  ['start-rank-tabs', 'end-rank-tabs'].forEach((id) => {
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+    wrap.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => setRankFilter(btn.getAttribute('data-filter')));
+    });
+  });
+
+  function renderRankRows(container, maxCount, allowDelete) {
+    while (container.firstChild) container.removeChild(container.firstChild);
+    const filtered = allScores.filter((s) => rankFilter === 'all' || s.mode === rankFilter).slice(0, maxCount);
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'text-center py-3 text-slate-400';
+      empty.textContent = T('아직 등록된 기록이 없어요. 첫 1위에 도전해 보세요!', 'No scores yet. Claim the #1 spot!');
+      container.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2 min-w-0';
+
+      const medal = document.createElement('span');
+      medal.className = 'w-5 text-center font-black tabular-nums shrink-0 ' + (idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-orange-300' : 'text-slate-400');
+      medal.textContent = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : String(idx + 1);
+
+      const modeIco = document.createElement('span');
+      modeIco.textContent = item.mode === 'grinch' ? '🤢' : '🎅';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'font-extrabold text-slate-100 truncate';
+      nameEl.textContent = item.playerName;
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'text-[10px] text-slate-400 tabular-nums shrink-0 hidden sm:inline';
+      metaEl.textContent = '🎁' + item.giftsCount + ' · ' + formatSec(item.survivedSec);
+
+      left.append(medal, modeIco, nameEl, metaEl);
+
+      const right = document.createElement('div');
+      right.className = 'flex items-center gap-2 shrink-0';
+
+      const scoreEl = document.createElement('span');
+      scoreEl.className = 'font-black text-amber-300 tabular-nums';
+      scoreEl.textContent = item.score.toLocaleString(isEn() ? 'en-US' : 'ko-KR') + T('점', ' pts');
+      right.appendChild(scoreEl);
+
+      const canDelete = allowDelete && currentAuthUser && currentAuthUser.emailVerified && (
+        currentAuthUser.isAdmin || (item.playerUid !== 'guest' && item.playerUid === currentAuthUser.uid)
+      );
+      if (canDelete) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        const isConfirming = pendingDeleteScoreId === item.id;
+        delBtn.className = isConfirming
+          ? 'px-2 py-0.5 rounded-lg bg-rose-500 text-white text-[10px] font-black'
+          : 'px-1.5 py-0.5 rounded-lg bg-white/5 hover:bg-rose-500/25 text-slate-400 hover:text-rose-200 text-[10px] font-bold';
+        delBtn.textContent = isConfirming ? T('삭제 확인', 'Confirm') : T('삭제', 'Del');
+        delBtn.addEventListener('click', async () => {
+          if (pendingDeleteScoreId !== item.id) {
+            pendingDeleteScoreId = item.id;
+            renderLeaderboards();
+            return;
+          }
+          pendingDeleteScoreId = null;
+          try { await window.__whovilleStealthFirebase.deleteScore(MAP_ID, item.id); } catch (_) {}
+        });
+        right.appendChild(delBtn);
+      }
+
+      row.append(left, right);
+      container.appendChild(row);
+    });
+  }
+
+  function renderLeaderboards() {
+    renderRankRows(startRankList, 5, false);
+    renderRankRows(endRankList, 20, true);
+  }
+
+  function setStealthText(id, txt) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  }
+
+  function renderStealthGuideCards() {
+    const body = document.getElementById('stealth-guide-body');
+    if (!body) return;
+    const cards = isEn() ? [
+      { cls: 'bg-rose-500/10 border-rose-300/25', headCls: 'text-rose-300', title: '⏱️ 5-Min Time Attack · Alert Lv.1~5', lines: ['• Ends if 3 hearts run out, or auto-clears at 5:00 with Dawn Bonus (up to +1,250 pts)!', '• Lv.2: North Guard + corner scans · Lv.3: Overhead Searchlight (hide in cover or houses!)', '• Lv.4: Radio backup + Car #2 · Lv.5 (Final Min): 2 Searchlights + Shadow Hunter + 2x Score!'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-300', title: '🏠 3 Big Bonus Houses (+300 pts!)', lines: ['• Enter the 3 open-door mansions up north with red carpets & golden lamps.', '• Roofs completely block overhead searchlights! Just Sneak (Shift) near sleeping residents!'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-sky-300', title: '❄️ Snowball Sound Lure (E)', lines: ['• Throw into an empty alley to lure guards, the dog & even the Lv.5 Hunter within 22m!'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-emerald-300', title: '🎮 Controls & Aerial Camera', lines: ['• Move: Joystick / WASD · Camera: Drag to rotate / Pinch or Wheel to zoom', '• Deliver / Steal / Hide: Space / F · Snowball: E · Sneak: Shift'] }
+    ] : [
+      { cls: 'bg-rose-500/10 border-rose-300/25', headCls: 'text-rose-300', title: '⏱️ 5분 타임어택 · Lv.1~5 단계별 경보', lines: ['• 하트 3개 소진 시 종료, 5분 완주 시 새벽 보너스(최대 +1,250점)와 자동 정산!', '• Lv.2: 북쪽 경비 합류 + 좌우 스캔 · Lv.3: 상공 서치라이트(은신/실내로 회피!)', '• Lv.4: 무전 지원 호출 + 역방향 순찰차 2호 · Lv.5(마지막 1분): 서치라이트 2대 + 추적자 + 점수 2배!'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-amber-300', title: '🏠 대형 보너스 집 3채 (+300점!)', lines: ['• 마을 북쪽 활짝 열린 아치형 문 + 붉은 카펫 + 황금 기둥등이 켜진 대형 집 3채!', '• 지붕 아래 실내는 상공 서치라이트를 완벽 차단! 단, 자는 주민 옆에선 꼭 살금살금!'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-sky-300', title: '❄️ 눈덩이 소리 유인 (E)', lines: ['• 빈 골목에 던지면 반경 22m 안의 경비병·강아지·Lv.5 추적자가 소리 난 곳으로 이동해요!'] },
+      { cls: 'bg-white/5 border-white/10', headCls: 'text-emerald-300', title: '🎮 조작 & 시점', lines: ['• 이동: 좌하단 조이스틱 / WASD·방향키 · 항공 시점: 드래그 회전 / 핀치·휠 줌', '• 배달·훔치기·숨기: Space / F · 눈덩이: E · 살금살금: Shift'] }
+    ];
+    while (body.firstChild) body.removeChild(body.firstChild);
+    cards.forEach((c) => {
+      const box = document.createElement('div');
+      box.className = 'rounded-xl border p-2.5 space-y-1 ' + c.cls;
+      const hd = document.createElement('div');
+      hd.className = 'font-extrabold ' + c.headCls;
+      hd.textContent = c.title;
+      box.appendChild(hd);
+      c.lines.forEach((ln) => {
+        const p = document.createElement('p');
+        p.textContent = ln;
+        box.appendChild(p);
+      });
+      body.appendChild(box);
+    });
+  }
+
+  function applyStealthLanguage(lang) {
+    currentLang = lang === 'en' ? 'en' : 'ko';
+    try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (_) {}
+    document.documentElement.lang = currentLang;
+    document.title = T('겨울밤 잠입 대작전 — 후빌 크리스마스', 'Winter Night Stealth Run — Whoville Christmas');
+
+    const activeCls = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-400/25 text-amber-100 border border-amber-300/50';
+    const idleCls = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-300 border border-transparent hover:text-white';
+    const bKo = document.getElementById('btn-lang-ko');
+    const bEn = document.getElementById('btn-lang-en');
+    const bStartLang = document.getElementById('btn-start-lang');
+    if (bKo) bKo.className = isEn() ? idleCls : activeCls;
+    if (bEn) bEn.className = isEn() ? activeCls : idleCls;
+    if (bStartLang) bStartLang.textContent = isEn() ? '🌐 한국어' : '🌐 EN';
+
+    setStealthText('hud-pts-unit', T('점', 'pts'));
+    setStealthText('hud-sack-lbl', T('자루', 'Sack'));
+    setStealthText('hud-sack-sm-lbl', T('자루', 'Sack'));
+    setStealthText('btn-finish-lbl', T('정산', 'Finish'));
+    setStealthText('btn-menu-lbl', T('메뉴', 'Menu'));
+    setStealthText('hud-plaza-link', T('광장', 'Plaza'));
+    setStealthText('minimap-title-lbl', T('🗺️ 마을 지도', '🗺️ Village Map'));
+    setStealthText('mm-leg-house', T('보너스집', 'House'));
+    setStealthText('mm-leg-gift', T('선물', 'Gift'));
+    setStealthText('mm-leg-lure', T('유인', 'Lure'));
+    setStealthText('guide-drawer-title', T('⚙️ 게임 메뉴 · 가이드', '⚙️ Menu & Guide'));
+    setStealthText('btn-guide-close', T('닫기 ✕', 'Close ✕'));
+    setStealthText('drawer-lang-lbl', T('🌐 언어 · Language', '🌐 Language'));
+    setStealthText('drawer-bgm-lbl', T('🎵 배경 음악', '🎵 Background Music'));
+    syncStealthBgmButtons();
+    setStealthText('sneak-label', T('살금살금', 'Sneak'));
+
+    setStealthText('start-eyebrow', T('GAME ZONE · 1번 포털 · 5분 타임어택', 'GAME ZONE · PORTAL 1 · 5-MIN TIME ATTACK'));
+    setStealthText('start-title', T('🌙 겨울밤 항공 미로 잠입 대작전', '🌙 Winter Night Maze Stealth Run'));
+    setStealthText('start-desc', T('5분 동안 Lv.1→Lv.5 비상 경보를 돌파하세요! 마지막 1분 파이널 러시는 모든 점수 2배!', 'Survive 5 minutes from Alert Lv.1 to Lv.5! Double score during the Final Minute Rush!'));
+    setStealthText('start-plaza-link', T('광장으로', 'To Plaza'));
+    setStealthText('mode-santa-title', T('🎅 산타 모드', '🎅 Santa Mode'));
+    setStealthText('mode-santa-tag', T('몰래 배달', 'Secret Delivery'));
+    setStealthText('mode-santa-desc', T('미로 골목과 대형 보너스 집 3채 실내에 몰래 선물을 두고 콤보 점수를 쌓으세요.', 'Sneak through snowy alleys and 3 bonus houses to deliver gifts and chain combos.'));
+    setStealthText('mode-grinch-title', T('🤢 그린치 모드', '🤢 Grinch Mode'));
+    setStealthText('mode-grinch-tag', T('훔치기 + 썰매 정산', 'Steal + Sled Drop'));
+    setStealthText('mode-grinch-desc', T('선물을 몰래 훔쳐 자루에 담고, 3개가 모이면 남쪽 입구 썰매에 내려놓아 대량 보너스를 노리세요!', 'Steal gifts into your sack and drop 3 at the South Sled for massive combo bonuses!'));
+    setStealthText('start-rank-title', T('실시간 명예의 전당 (TOP 5)', 'Live Leaderboard (TOP 5)'));
+    setStealthText('start-footer-hint', T('⏱️ 5분 생존 완주 보너스 · Lv.3 서치라이트 · Lv.5 추적자 & 점수 2배!', '⏱️ 5-Min Dawn Bonus · Lv.3 Searchlights · Lv.5 Hunter & 2x Score!'));
+    setStealthText('btn-start-game', T('🚀 잠입 시작하기', '🚀 Start Stealth Run'));
+
+    setStealthText('end-plaza-link', T('🎄 광장으로', '🎄 Plaza'));
+    setStealthText('end-lbl-score', T('최종 점수', 'Final Score'));
+    setStealthText('end-lbl-gifts', T('처리 선물', 'Gifts'));
+    setStealthText('end-lbl-combo', T('최대 콤보', 'Max Combo'));
+    setStealthText('end-lbl-time', T('생존 시간', 'Survived'));
+    setStealthText('end-submit-heading', T('🏆 실시간 랭킹보드에 기록 남기기', '🏆 Save to Live Leaderboard'));
+    if (inputPlayerName) inputPlayerName.placeholder = T('닉네임 (1~12자)', 'Nickname (1-12 chars)');
+    setStealthText('btn-submit-score', scoreSubmittedThisRun ? T('등록 완료!', 'Saved!') : T('기록 등록', 'Save Score'));
+    setStealthText('end-rank-title', T('📊 실시간 랭킹 TOP 20', '📊 Live Rankings TOP 20'));
+    setStealthText('btn-back-menu', T('모드 변경', 'Change Mode'));
+    setStealthText('btn-retry', T('🔄 다시 도전하기', '🔄 Play Again'));
+
+    ['start-rank-tabs', 'end-rank-tabs'].forEach((id) => {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      wrap.querySelectorAll('button').forEach((btn) => {
+        const f = btn.getAttribute('data-filter');
+        if (f === 'all') btn.textContent = T('전체', 'All');
+        else if (f === 'santa') btn.textContent = T('🎅 산타', '🎅 Santa');
+        else if (f === 'grinch') btn.textContent = T('🤢 그린치', '🤢 Grinch');
+      });
+    });
+
+    bonusHouses.forEach((h) => {
+      if (h.badge) h.badge.textContent = '🏠 ' + (isEn() ? h.enName : h.name) + ' (+300)';
+    });
+
+    renderStealthGuideCards();
+    updateAuthButtons();
+    updateHUD();
+    updateActionButtonUI();
+  }
+
+  const btnLangKoS = document.getElementById('btn-lang-ko');
+  const btnLangEnS = document.getElementById('btn-lang-en');
+  const btnStartLangS = document.getElementById('btn-start-lang');
+  if (btnLangKoS) btnLangKoS.addEventListener('click', () => applyStealthLanguage('ko'));
+  if (btnLangEnS) btnLangEnS.addEventListener('click', () => applyStealthLanguage('en'));
+  if (btnStartLangS) btnStartLangS.addEventListener('click', () => applyStealthLanguage(isEn() ? 'ko' : 'en'));
+  applyStealthLanguage(currentLang);
+
+  document.getElementById('score-submit-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (scoreSubmittedThisRun) return;
+    const fb = window.__whovilleStealthFirebase;
+    const submitBtn = document.getElementById('btn-submit-score');
+    const submitMsg = document.getElementById('score-submit-msg');
+    const rawName = inputPlayerName.value.trim().slice(0, 12);
+    if (!rawName) {
+      submitMsg.className = 'text-[11px] font-bold text-rose-300';
+      submitMsg.textContent = T('닉네임을 1자 이상 입력해 주세요.', 'Please enter a nickname (1+ chars).');
+      return;
+    }
+    try { localStorage.setItem('whoville_guest_nick', rawName); } catch (_) {}
+    if (!fb) {
+      submitMsg.className = 'text-[11px] font-bold text-rose-300';
+      submitMsg.textContent = T('랭킹 서버에 연결 중입니다. 잠시 후 다시 눌러주세요.', 'Connecting to leaderboard. Try again shortly.');
+      return;
+    }
+    submitBtn.disabled = true;
+    submitBtn.textContent = T('저장 중...', 'Saving...');
+    try {
+      await fb.submitScore(MAP_ID, {
+        mode: gameMode, playerName: rawName, avatar: gameMode,
+        score: score, giftsCount: giftsCount, maxCombo: maxCombo, survivedSec: Math.round(survivedSec)
+      });
+      scoreSubmittedThisRun = true;
+      submitBtn.textContent = T('등록 완료!', 'Saved!');
+      submitMsg.className = 'text-[11px] font-bold text-emerald-300';
+      submitMsg.textContent = T('🎉 실시간 랭킹보드에 기록이 저장되었어요!', '🎉 Your score is live on the leaderboard!');
+    } catch (_) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = T('기록 등록', 'Save Score');
+      submitMsg.className = 'text-[11px] font-bold text-rose-300';
+      submitMsg.textContent = T('저장에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'Failed to save score. Please try again.');
+    }
+  });
+
+  function bindStealthFirebase() {
+    const fb = window.__whovilleStealthFirebase;
+    if (!fb) return;
+    fb.onAuthChange(async (u) => {
+      currentAuthUser = u;
+      updateAuthButtons();
+      if (u && u.emailVerified) {
+        const prof = await fb.loadUserProfile();
+        if (prof && prof.nickname && !inputPlayerName.value.trim()) {
+          inputPlayerName.value = String(prof.nickname).slice(0, 12);
+        }
+      }
+    });
+    fb.subscribeScores(
+      MAP_ID,
+      (list) => { allScores = list; renderLeaderboards(); },
+      () => { startRankList.textContent = T('랭킹을 불러오지 못했습니다.', 'Could not load rankings.'); }
+    );
+  }
+  if (window.__whovilleStealthFirebase) bindStealthFirebase();
+  else window.addEventListener('whoville:stealth-firebase-ready', bindStealthFirebase, { once: true });
+
+  // =========================================================
+  // 13. NPC 봇 업데이트 (유인 궤적선 + 엄격한 실내 자는 주민)
+  // =========================================================
+  function moveToward(objPos, tx, tz, speed, dt) {
+    const dx = tx - objPos.x, dz = tz - objPos.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.12) return { reached: true, yaw: null };
+    const step = Math.min(d, speed * dt);
+    objPos.x += (dx / d) * step;
+    objPos.z += (dz / d) * step;
+    return { reached: d <= speed * dt + 0.18, yaw: Math.atan2(dx, dz) };
+  }
+
+  function lerpAngle(a, b, t) {
+    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * Math.min(1, t);
+  }
+
+  function placeNpcBadge(badgeEl, wx, wy, wz, visible, text) {
+    if (!visible || gameState !== 'playing') {
+      badgeEl.classList.add('hidden');
+      return;
+    }
+    const p = projectToScreen(wx, wy, wz);
+    if (!p) { badgeEl.classList.add('hidden'); return; }
+    if (text && badgeEl.textContent !== text) badgeEl.textContent = text;
+    badgeEl.style.left = p.x + 'px';
+    badgeEl.style.top = p.y + 'px';
+    badgeEl.classList.remove('hidden');
+  }
+
+  function updateNPCs(dt, now, playerMoving) {
+    const levelSpeedScale = 1 + (alertLevel - 1) * 0.085;
+    const playerHidden = Boolean(player.hidingSpot);
+    const playerInsideAnyHouse = !playerHidden && bonusHouses.some((h) => isStrictlyInsideHouse(h, player.pos.x, player.pos.z));
+
+    // 1) 자는 주민 3명 — 오직 해당 보너스 집 안쪽 실내에서만 반응! (Lv.4+ 예민도 상승)
+    const wakeRate = alertLevel >= 4 ? 1.48 : 1.15;
+    sleepers.forEach((s) => {
+      const house = bonusHouses[s.houseId];
+      const insideThis = !playerHidden && isStrictlyInsideHouse(house, player.pos.x, player.pos.z);
+
+      s.group.scale.y = 1 + Math.sin(now * 0.0028 + s.houseId) * 0.04;
+      if (s.awakeTimer > 0) {
+        s.awakeTimer -= dt;
+        s.ring.material.color.setHex(0xef4444);
+        s.ring.material.opacity = 0.65;
+        placeNpcBadge(s.badge, s.x, 2.0, s.z, insideThis, T('❗ 누구야?!', '❗ Who\'s there?!'));
+        return;
+      }
+
+      const d = Math.hypot(player.pos.x - s.x, player.pos.z - s.z);
+      const noisyInside = gameState === 'playing' && insideThis && d < s.hearR && playerMoving && !player.sneaking;
+      if (noisyInside) {
+        s.wakeGauge = Math.min(1, s.wakeGauge + dt * wakeRate);
+        s.ring.material.color.setHex(0xf59e0b);
+        s.ring.material.opacity = 0.58 + Math.sin(now * 0.02) * 0.16;
+        placeNpcBadge(s.badge, s.x, 2.0, s.z, true, T('❓ 으음... ', '❓ Hmm... ') + Math.round(s.wakeGauge * 100) + '%');
+        if (s.wakeGauge >= 1) {
+          s.wakeGauge = 0; s.awakeTimer = 3.2;
+          spawnSoundRipple(s.x, s.z, 4.8, 0xef4444, 0);
+          hurtPlayer(T('🛌 실내에서 뛰어서 자는 주민이 깼어요! 집 안에서는 살금살금 걸으세요!', '🛌 You ran indoors and woke a resident! Sneak quietly inside houses!'));
+        }
+      } else {
+        s.wakeGauge = Math.max(0, s.wakeGauge - dt * 1.1);
+        s.ring.material.color.setHex(insideThis && d < s.hearR ? 0x34d399 : 0x38bdf8);
+        s.ring.material.opacity = insideThis ? 0.42 : 0.14;
+        placeNpcBadge(s.badge, s.x, 1.9, s.z, insideThis, '💤 Zzz');
+      }
+    });
+
+    // 2) 호두까기 순찰병 (Lv.1: 2명 → Lv.2: 3명 + 교차로 좌우스캔 → Lv.4: 4명 + 무전 지원호출!)
+    guards.forEach((g) => {
+      if (!g.active) {
+        g.badge.classList.add('hidden');
+        g.lureLine.visible = false;
+        return;
+      }
+      if (g.radioCd > 0) g.radioCd -= dt;
+      const gx = g.root.position.x, gz = g.root.position.z;
+      const dxP = player.pos.x - gx, dzP = player.pos.z - gz;
+      const distP = Math.hypot(dxP, dzP);
+
+      let seesPlayer = false;
+      if (gameState === 'playing' && !playerHidden && distP < g.range) {
+        const angToPlayer = Math.atan2(dxP, dzP);
+        let diff = ((angToPlayer - g.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) <= g.halfAng && hasLineOfSight(gx, gz, player.pos.x, player.pos.z)) {
+          seesPlayer = true;
+        }
+      }
+
+      if (seesPlayer) {
+        const fillRate = (distP < 3.2 ? 1.2 : 0.78) * (alertLevel >= 4 ? 1.2 : 1.0);
+        g.alertGauge = Math.min(1, g.alertGauge + dt * fillRate);
+        g.targetPos = { x: player.pos.x, z: player.pos.z };
+        g.luredBySnowball = false;
+        if (g.alertGauge >= 1) {
+          if (g.state !== 'chase') {
+            SFX.suspicious();
+            // Lv.4+ 무전 지원 호출: 반경 28m 안의 가장 가까운 경비 1명 호출!
+            if (alertLevel >= 4 && g.radioCd <= 0) {
+              g.radioCd = 10.0;
+              let ally = null, bestAllyD = 28.0;
+              guards.forEach((other) => {
+                if (other === g || !other.active || other.state === 'chase') return;
+                const od = Math.hypot(other.root.position.x - gx, other.root.position.z - gz);
+                if (od < bestAllyD) { bestAllyD = od; ally = other; }
+              });
+              if (ally) {
+                ally.state = 'investigate';
+                ally.luredBySnowball = false;
+                ally.targetPos = { x: player.pos.x, z: player.pos.z };
+                ally.waitTimer = 4.2;
+                SFX.radioCall();
+                spawnSoundRipple(gx, gz, 8.5, 0xf97316, 0);
+                spawnFloatingText(gx, 3.0, gz, T('📻 지원 요청!', '📻 Backup!'), '#fb923c');
+              }
+            }
+          }
+          g.state = 'chase'; g.waitTimer = 3.0;
+        } else if (g.state === 'patrol' || g.state === 'cooldown') {
+          g.state = 'suspicious'; SFX.suspicious();
+        }
+      } else {
+        g.alertGauge = Math.max(0, g.alertGauge - dt * 0.55);
+      }
+
+      if (g.state === 'chase') {
+        g.lureLine.visible = false;
+        const mv = moveToward(g.root.position, g.targetPos.x, g.targetPos.z, 2.95 * levelSpeedScale, dt);
+        if (mv.yaw !== null) g.yaw = lerpAngle(g.yaw, mv.yaw, dt * 6.5);
+        resolveCollisions(g.root.position, 0.5);
+        if (gameState === 'playing' && !playerHidden && distP < 1.25) {
+          hurtPlayer(T('💂 호두까기 순찰병에게 붙잡혔어요!', '💂 Caught by a Nutcracker Guard!'));
+        }
+        if (!seesPlayer) {
+          g.waitTimer -= dt;
+          if (g.waitTimer <= 0 || mv.reached) { g.state = 'cooldown'; g.waitTimer = 1.6; }
+        }
+      } else if (g.state === 'suspicious') {
+        g.lureLine.visible = false;
+        g.yaw = lerpAngle(g.yaw, Math.atan2(dxP, dzP), dt * 4.8);
+        if (!seesPlayer && g.alertGauge <= 0.1) { g.state = 'investigate'; g.waitTimer = 2.4; }
+      } else if (g.state === 'investigate') {
+        if (g.targetPos) {
+          const mv = moveToward(g.root.position, g.targetPos.x, g.targetPos.z, 2.2 * levelSpeedScale, dt);
+          if (mv.yaw !== null) g.yaw = lerpAngle(g.yaw, mv.yaw, dt * 6);
+          resolveCollisions(g.root.position, 0.5);
+
+          if (g.luredBySnowball) {
+            const posArr = g.lureLine.geometry.attributes.position;
+            posArr.setXYZ(0, g.root.position.x, 0.35, g.root.position.z);
+            posArr.setXYZ(1, g.targetPos.x, 0.35, g.targetPos.z);
+            posArr.needsUpdate = true;
+            g.lureLine.visible = true;
+          } else {
+            g.lureLine.visible = false;
+          }
+
+          if (mv.reached) {
+            g.waitTimer -= dt;
+            g.yaw += Math.sin(now * 0.0065) * dt * 1.8;
+            if (g.waitTimer <= 0) {
+              g.state = 'patrol';
+              g.luredBySnowball = false;
+              g.lureLine.visible = false;
+            }
+          } else {
+            g.waitTimer -= dt * 0.35;
+            if (g.waitTimer <= 0) {
+              g.state = 'patrol';
+              g.luredBySnowball = false;
+              g.lureLine.visible = false;
+            }
+          }
+        } else {
+          g.state = 'patrol';
+          g.lureLine.visible = false;
+        }
+      } else if (g.state === 'cooldown') {
+        g.lureLine.visible = false;
+        g.waitTimer -= dt;
+        g.yaw += Math.sin(now * 0.004) * dt * 1.2;
+        if (g.waitTimer <= 0) g.state = 'patrol';
+      } else {
+        g.lureLine.visible = false;
+        // Lv.2+ 교차로 도착 시 1.1초간 좌우 두리번거리며 사각지대 스캔!
+        if (g.scanTimer > 0) {
+          g.scanTimer -= dt;
+          g.yaw += Math.sin(now * 0.0065 + g.id) * dt * 2.1;
+        } else {
+          const wp = g.waypoints[g.wpIdx];
+          const mv = moveToward(g.root.position, wp.x, wp.z, 1.65 * levelSpeedScale, dt);
+          if (mv.yaw !== null) g.yaw = lerpAngle(g.yaw, mv.yaw, dt * 4.5);
+          resolveCollisions(g.root.position, 0.5);
+          if (mv.reached) {
+            g.wpIdx = (g.wpIdx + 1) % g.waypoints.length;
+            if (alertLevel >= 2) g.scanTimer = 1.05;
+          }
+        }
+      }
+
+      g.root.rotation.y = g.yaw;
+      g.root.position.y = Math.abs(Math.sin(now * 0.0075 + g.id)) * 0.05;
+
+      if (g.state === 'chase') {
+        g.cone.material.color.setHex(0xef4444); g.cone.material.opacity = 0.44;
+        g.badge.className = 'npc-badge bg-rose-500 text-white';
+        placeNpcBadge(g.badge, g.root.position.x, 2.5, g.root.position.z, true, T('❗ 추격!', '❗ Chasing!'));
+      } else if (g.state === 'investigate' && g.luredBySnowball) {
+        g.cone.material.color.setHex(0x38bdf8); g.cone.material.opacity = 0.36;
+        g.badge.className = 'npc-badge bg-sky-400 text-slate-950';
+        placeNpcBadge(g.badge, g.root.position.x, 2.5, g.root.position.z, true, T('👂 무슨 소리지?!', '👂 What was that?!'));
+      } else if (g.state === 'suspicious' || g.state === 'investigate') {
+        g.cone.material.color.setHex(0xf59e0b); g.cone.material.opacity = 0.34;
+        g.badge.className = 'npc-badge bg-amber-400 text-slate-950';
+        placeNpcBadge(g.badge, g.root.position.x, 2.5, g.root.position.z, true, g.state === 'investigate' ? T('❓ 수색', '❓ Searching') : T('❓ 의심', '❓ Alert'));
+      } else {
+        g.cone.material.color.setHex(0xfef08a); g.cone.material.opacity = 0.24;
+        placeNpcBadge(g.badge, g.root.position.x, 2.5, g.root.position.z, false, '');
+      }
+    });
+
+    // 3) 마을 강아지 1마리 (중앙 트리 광장)
+    if (dogBot.barkCd > 0) dogBot.barkCd -= dt;
+    if (dogBot.barkAnim > 0) dogBot.barkAnim -= dt;
+    if (dogBot.group.userData.tail) dogBot.group.userData.tail.rotation.z = Math.sin(now * 0.015) * 0.42;
+
+    const dDog = Math.hypot(player.pos.x - dogBot.group.position.x, player.pos.z - dogBot.group.position.z);
+    if (gameState === 'playing' && !playerHidden && dogBot.barkCd <= 0 && ((dDog < 3.8 && playerMoving && !player.sneaking) || dDog < 1.5)) {
+      dogBot.barkCd = 7.5; dogBot.barkAnim = 1.3;
+      SFX.bark();
+      triggerNoiseEvent(player.pos.x, player.pos.z, 18.0, 'dog');
+      showToast(T('🐶 강아지가 짖었어요! 근처 호두까기가 소리를 듣고 옵니다!', '🐶 The dog barked! Nearby Nutcracker guards heard it!'), 2300);
+    }
+
+    if (dogBot.barkAnim > 0) {
+      dogBot.group.position.y = Math.abs(Math.sin(now * 0.024)) * 0.28;
+      dogBot.group.rotation.y = lerpAngle(dogBot.group.rotation.y, Math.atan2(player.pos.x - dogBot.group.position.x, player.pos.z - dogBot.group.position.z), dt * 9);
+      placeNpcBadge(dogBot.badge, dogBot.group.position.x, 1.5, dogBot.group.position.z, true, T('🐶 멍멍!', '🐶 Woof!'));
+    } else {
+      dogBot.group.position.y = Math.abs(Math.sin(now * 0.01)) * 0.05;
+      if (dogBot.distractTimer > 0 && dogBot.distractPos) {
+        dogBot.distractTimer -= dt;
+        const mv = moveToward(dogBot.group.position, dogBot.distractPos.x, dogBot.distractPos.z, 2.7, dt);
+        if (mv.yaw !== null) dogBot.group.rotation.y = lerpAngle(dogBot.group.rotation.y, mv.yaw, dt * 6);
+        resolveCollisions(dogBot.group.position, 0.45);
+        placeNpcBadge(dogBot.badge, dogBot.group.position.x, 1.4, dogBot.group.position.z, true, T('🐶 킁킁? 유인됨!', '🐶 Sniff? Lured!'));
+      } else {
+        const wp = dogBot.waypoints[dogBot.wpIdx];
+        const mv = moveToward(dogBot.group.position, wp.x, wp.z, 1.45, dt);
+        if (mv.yaw !== null) dogBot.group.rotation.y = lerpAngle(dogBot.group.rotation.y, mv.yaw, dt * 5);
+        if (mv.reached) dogBot.wpIdx = (dogBot.wpIdx + 1) % dogBot.waypoints.length;
+        placeNpcBadge(dogBot.badge, dogBot.group.position.x, 1.4, dogBot.group.position.z, false, '');
+      }
+    }
+
+    // 4) 골목 고양이 1마리 (북쪽 뒷골목)
+    if (catBot.startleCd > 0) catBot.startleCd -= dt;
+    if (catBot.fleeTimer > 0) catBot.fleeTimer -= dt;
+    const dCat = Math.hypot(player.pos.x - catBot.group.position.x, player.pos.z - catBot.group.position.z);
+    if (gameState === 'playing' && !playerHidden && catBot.startleCd <= 0 && ((dCat < 2.5 && !player.sneaking) || dCat < 1.1)) {
+      catBot.startleCd = 7.5; catBot.fleeTimer = 1.6;
+      catBot.wpIdx = (catBot.wpIdx + 2) % catBot.waypoints.length;
+      SFX.meow();
+      spawnSoundRipple(catBot.group.position.x, catBot.group.position.z, 4.8, 0xe879f9, 0);
+      triggerNoiseEvent(catBot.group.position.x, catBot.group.position.z, 16.0, 'cat');
+      showToast(T('🐱 북쪽 골목 고양이가 놀라 야옹! 주변에 소리가 퍼졌어요!', '🐱 Startled the alley cat! Its meow alerted nearby guards!'), 2200);
+    }
+    const catWp = catBot.waypoints[catBot.wpIdx];
+    const mvCat = moveToward(catBot.group.position, catWp.x, catWp.z, catBot.fleeTimer > 0 ? 4.4 : 1.25, dt);
+    if (mvCat.yaw !== null) catBot.group.rotation.y = lerpAngle(catBot.group.rotation.y, mvCat.yaw, dt * 7);
+    if (mvCat.reached) catBot.wpIdx = (catBot.wpIdx + 1) % catBot.waypoints.length;
+    catBot.group.position.y = catBot.fleeTimer > 0 ? Math.abs(Math.sin(now * 0.026)) * 0.22 : 0;
+    placeNpcBadge(catBot.badge, catBot.group.position.x, 1.25, catBot.group.position.z, catBot.fleeTimer > 0, T('🐱 야옹!', '🐱 Meow!'));
+
+    // 5) 눈길 순찰차 1~2대 (Lv.4부터 역방향 2호차 합류!)
+    patrolCars.forEach((pc) => {
+      if (!pc.active) {
+        pc.badge.classList.add('hidden');
+        return;
+      }
+      if (pc.honkCd > 0) pc.honkCd -= dt;
+      const carWp = pc.waypoints[pc.wpIdx];
+      const mvCar = moveToward(pc.group.position, carWp.x, carWp.z, (pc.id === 1 ? 4.8 : 4.4) * levelSpeedScale, dt);
+      if (mvCar.yaw !== null) pc.yaw = lerpAngle(pc.yaw, mvCar.yaw, dt * 4.5);
+      if (mvCar.reached) pc.wpIdx = (pc.wpIdx + 1) % pc.waypoints.length;
+      pc.group.rotation.y = pc.yaw;
+
+      if (pc.group.userData.siren) {
+        const flash = Math.sin(now * 0.013 + pc.id * 2.2) > 0;
+        pc.group.userData.siren.material.color.setHex(flash ? 0xef4444 : 0x3b82f6);
+        pc.group.userData.siren.material.emissive.setHex(flash ? 0xef4444 : 0x3b82f6);
+      }
+
+      const cxP = player.pos.x - pc.group.position.x;
+      const czP = player.pos.z - pc.group.position.z;
+      const distCar = Math.hypot(cxP, czP);
+      let inHeadlights = false;
+      if (gameState === 'playing' && !playerHidden && distCar < pc.range + 1.2) {
+        const ang = Math.atan2(cxP, czP);
+        let diff = ((ang - pc.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        if ((Math.abs(diff) <= pc.halfAng && hasLineOfSight(pc.group.position.x, pc.group.position.z, player.pos.x, player.pos.z)) || distCar < 1.6) {
+          inHeadlights = true;
+        }
+      }
+
+      const hc = pc.group.userData.headCone;
+      if (inHeadlights) {
+        pc.beamTimer += dt;
+        if (hc) { hc.material.color.setHex(0xf87171); hc.material.opacity = 0.46; }
+        if (pc.honkCd <= 0) { pc.honkCd = 3.0; SFX.horn(); }
+        placeNpcBadge(pc.badge, pc.group.position.x, 2.3, pc.group.position.z, true, T('🚗 빵빵! 비켜!', '🚗 Honk! Move!'));
+        if (pc.beamTimer >= 1.05 || distCar < 1.5) {
+          pc.beamTimer = 0;
+          hurtPlayer(T('🚗 눈길 순찰차 헤드라이트에 걸렸어요! 양방향 도로를 조심하세요!', '🚗 Caught in patrol car headlights! Watch both lanes!'));
+        }
+      } else {
+        pc.beamTimer = Math.max(0, pc.beamTimer - dt * 1.8);
+        if (hc) { hc.material.color.setHex(0xfef9c3); hc.material.opacity = 0.24; }
+        placeNpcBadge(pc.badge, pc.group.position.x, 2.3, pc.group.position.z, false, '');
+      }
+    });
+
+    // 6) 상공 서치라이트 1~2대 (Lv.3 1호기, Lv.5 2호기 — 은신처·보너스집 실내만 안전!)
+    const tSec = now * 0.001;
+    searchlights.forEach((sl) => {
+      if (!sl.active) {
+        sl.badge.classList.add('hidden');
+        return;
+      }
+      if (sl.warnBeepCd > 0) sl.warnBeepCd -= dt;
+      const sx = Math.sin(tSec * sl.fx + sl.phase) * sl.rx;
+      const sz = Math.cos(tSec * sl.fz + sl.phase * 1.3) * sl.rz + sl.zOff;
+      sl.group.position.set(sx, 0, sz);
+
+      const dSl = Math.hypot(player.pos.x - sx, player.pos.z - sz);
+      const exposed = gameState === 'playing' && !playerHidden && !playerInsideAnyHouse && dSl <= sl.radius - 0.25;
+      if (exposed) {
+        sl.exposeTimer += dt;
+        const pct = Math.min(100, Math.round((sl.exposeTimer / 0.95) * 100));
+        sl.disc.material.color.setHex(0xf43f5e);
+        sl.disc.material.opacity = 0.36;
+        sl.ring.material.color.setHex(0xfb7185);
+        sl.shaft.material.color.setHex(0xfda4af);
+        if (sl.warnBeepCd <= 0) { sl.warnBeepCd = 0.28; SFX.searchlightWarn(); }
+        placeNpcBadge(sl.badge, sx, 2.2, sz, true, T('🔦 포착 ', '🔦 Lock ') + pct + '%!');
+        if (sl.exposeTimer >= 0.95) {
+          sl.exposeTimer = 0;
+          triggerNoiseEvent(player.pos.x, player.pos.z, 20.0, 'searchlight');
+          hurtPlayer(T('🔦 상공 서치라이트에 포착됐어요! 빛이 다가오면 은신처나 보너스 집으로 피하세요!', '🔦 Spotted by the searchlight! Duck into a hiding spot or bonus house!'));
+        }
+      } else {
+        sl.exposeTimer = Math.max(0, sl.exposeTimer - dt * 1.8);
+        sl.disc.material.color.setHex(0xfef08a);
+        sl.disc.material.opacity = 0.22;
+        sl.ring.material.color.setHex(0xfde047);
+        sl.shaft.material.color.setHex(0xfef9c3);
+        placeNpcBadge(sl.badge, sx, 2.2, sz, false, '');
+      }
+    });
+
+    // 7) Lv.5 파이널 러시 그림자 추적자 (주기적 냄새 감지 + 눈덩이 유인 가능 + 은신처 장기 잠복 압박)
+    if (hunterBot.active) {
+      if (hunterBot.group.userData.aura) {
+        hunterBot.group.userData.aura.scale.setScalar(1 + Math.sin(now * 0.011) * 0.14);
+      }
+      if (hunterBot.distractTimer > 0 && hunterBot.distractPos) {
+        hunterBot.distractTimer -= dt;
+        const mv = moveToward(hunterBot.group.position, hunterBot.distractPos.x, hunterBot.distractPos.z, 2.7, dt);
+        if (mv.yaw !== null) hunterBot.yaw = lerpAngle(hunterBot.yaw, mv.yaw, dt * 6);
+        resolveCollisions(hunterBot.group.position, 0.55);
+        placeNpcBadge(hunterBot.badge, hunterBot.group.position.x, 1.9, hunterBot.group.position.z, true, T('🔴 소리 확인 중!', '🔴 Checking sound!'));
+      } else {
+        hunterBot.scentTimer -= dt;
+        if (hunterBot.scentTimer <= 0) {
+          hunterBot.scentTimer = 4.6;
+          hunterBot.targetPos = {
+            x: player.pos.x + (Math.random() - 0.5) * 2.6,
+            z: player.pos.z + (Math.random() - 0.5) * 2.6
+          };
+          spawnSoundRipple(hunterBot.group.position.x, hunterBot.group.position.z, 5.5, 0xf43f5e, 0);
+        }
+        const mv = moveToward(hunterBot.group.position, hunterBot.targetPos.x, hunterBot.targetPos.z, 2.55, dt);
+        if (mv.yaw !== null) hunterBot.yaw = lerpAngle(hunterBot.yaw, mv.yaw, dt * 6);
+        resolveCollisions(hunterBot.group.position, 0.55);
+
+        const dh = Math.hypot(player.pos.x - hunterBot.group.position.x, player.pos.z - hunterBot.group.position.z);
+        if (gameState === 'playing' && !playerHidden && dh < 1.45) {
+          hurtPlayer(T('🔴 Lv.5 그림자 추적자에게 붙잡혔어요! 계속 움직이거나 눈덩이로 따돌리세요!', '🔴 Caught by the Lv.5 Shadow Hunter! Keep moving or lure with snowballs!'));
+          hunterBot.distractTimer = 2.4;
+          hunterBot.distractPos = { x: 0, z: 0 };
+        }
+        placeNpcBadge(hunterBot.badge, hunterBot.group.position.x, 1.9, hunterBot.group.position.z, true, T('🔴 추적 중!', '🔴 Hunting!'));
+      }
+      hunterBot.group.rotation.y = hunterBot.yaw;
+      hunterBot.group.position.y = Math.abs(Math.sin(now * 0.014)) * 0.12;
+    } else {
+      hunterBot.badge.classList.add('hidden');
+    }
+  }
+
+  // =========================================================
+  // 14. 메인 애니메이션 루프
+  // =========================================================
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (webglLost) return;
+
+    const dt = Math.min(0.05, clock.getDelta());
+    const now = performance.now();
+
+    auroraBands.forEach((ab) => {
+      ab.mesh.position.x = Math.sin(now * 0.00022 + ab.phase) * 11;
+      ab.mesh.material.opacity = 0.09 + Math.sin(now * 0.0009 + ab.phase) * 0.04;
+    });
+
+    const sp = snowGeo.attributes.position;
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      let y = sp.getY(i) - 1.9 * dt;
+      if (y < 0) y = 26;
+      sp.setY(i, y);
+    }
+    sp.needsUpdate = true;
+
+    flickeringFires.forEach((f) => {
+      f.flame.scale.set(1, 0.88 + Math.sin(now * 0.015 + f.phase) * 0.16, 1);
+      f.light.intensity = 1.75 + Math.sin(now * 0.012 + f.phase) * 0.28;
+    });
+
+    activeGifts.forEach((g, idx) => {
+      g.age += dt;
+      const pop = Math.min(1, g.age * 4.5);
+      g.root.scale.setScalar(0.2 + pop * 0.8);
+      g.propHolder.rotation.y += dt * (g.isBonus ? 1.8 : 1.0);
+      g.propHolder.position.y = 0.12 + Math.sin(now * 0.004 + idx) * 0.1;
+      g.ring.scale.setScalar(1 + Math.sin(now * 0.005 + idx) * 0.08);
+    });
+
+    if (sledGroup.visible) {
+      const readyBig = carryingCount >= 3;
+      sledBeacon.material.opacity = carryingCount > 0 ? (readyBig ? 0.34 + Math.sin(now * 0.008) * 0.12 : 0.18) : 0.06;
+      sledRing.material.color.setHex(readyBig ? 0xfbbf24 : 0x4ade80);
+    }
+
+    // 파티클 · 음파 링 · 눈덩이 · 유인 마커 업데이트
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt; p.vy -= 7.2 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y = Math.max(0.08, p.mesh.position.y + p.vy * dt);
+      p.mesh.position.z += p.vz * dt;
+      p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
+      if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+    }
+
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      if (r.delay > 0) {
+        r.delay -= dt;
+        if (r.delay <= 0) r.mesh.visible = true;
+        continue;
+      }
+      r.life -= dt;
+      const prog = 1 - Math.max(0, r.life / r.maxLife);
+      r.mesh.scale.setScalar(1 + prog * (r.maxR / 0.6));
+      r.mesh.material.opacity = (1 - prog) * 0.82;
+      if (r.life <= 0) { scene.remove(r.mesh); ripples.splice(i, 1); }
+    }
+
+    for (let i = snowballs.length - 1; i >= 0; i--) {
+      const sb = snowballs[i];
+      sb.t += dt / sb.dur;
+      if (sb.t >= 1) {
+        scene.remove(sb.mesh);
+        spawnSparkBurst(sb.target.x, 0.35, sb.target.z, 0x7dd3fc, 16);
+        triggerNoiseEvent(sb.target.x, sb.target.z, 22.0, 'snowball');
+        snowballs.splice(i, 1);
+      } else {
+        sb.mesh.position.lerpVectors(sb.start, sb.target, sb.t);
+        sb.mesh.position.y += Math.sin(sb.t * Math.PI) * 3.0;
+      }
+    }
+
+    for (let i = activeLures.length - 1; i >= 0; i--) {
+      const l = activeLures[i];
+      l.timer -= dt;
+      l.ring.scale.setScalar(1 + Math.sin(now * 0.012) * 0.22);
+      placeNpcBadge(l.badge, l.x, 1.35, l.z, l.timer > 0, null);
+      if (l.timer <= 0) {
+        scene.remove(l.group);
+        if (l.badge.parentNode) l.badge.parentNode.removeChild(l.badge);
+        activeLures.splice(i, 1);
+      }
+    }
+
+    // 플레이어 이동 · 5분 타임어택 & Lv.5 비상 분위기
+    let playerMoving = false;
+    if (gameState === 'playing') {
+      const prevRemSec = Math.ceil(RUN_TIME_LIMIT - survivedSec);
+      survivedSec += dt;
+      const curRemSec = Math.ceil(RUN_TIME_LIMIT - survivedSec);
+      if (curRemSec < prevRemSec && curRemSec > 0 && curRemSec <= 10) {
+        SFX.countdownTick(curRemSec);
+      }
+      checkLevelProgression();
+
+      // 5분 완주 체크! (새벽 6시 해 뜸 + 남은 하트 보너스 자동 정산)
+      if (survivedSec >= RUN_TIME_LIMIT) {
+        survivedSec = RUN_TIME_LIMIT;
+        const clearBonus = 500 + hearts * 250;
+        score = Math.min(50000, score + clearBonus);
+        SFX.dawnClear();
+        updateHUD();
+        endGame(T(
+          '🌅 새벽 해 뜸! 5분 생존 완주 성공! (+완주 보너스 ' + clearBonus.toLocaleString('ko-KR') + '점)',
+          '🌅 Dawn Broke! 5-Min Survival Clear! (+' + clearBonus.toLocaleString('en-US') + ' Clear Bonus)'
+        ));
+      } else {
+        // Lv.5 파이널 러시: 붉은 비상 경보 분위기 맥박 + 은신처 장기 잠복 방지
+        if (alertLevel >= 5) {
+          const pulse = 0.5 + Math.sin(now * 0.0055) * 0.5;
+          scene.fog.color.setRGB(0.06 + pulse * 0.08, 0.04, 0.11);
+          if (player.hidingSpot) {
+            player.hideStayTimer += dt;
+            if (player.hideStayTimer > 7.5 && player.hideStayTimer < 7.5 + dt * 2) {
+              showToast(T('⚠️ 추적자가 은신처 냄새를 맡고 있어요! 곧 발각되니 이동하세요!', '⚠️ The Hunter smells your hiding spot! Move soon!'), 2600);
+            }
+            if (player.hideStayTimer >= 10.5) {
+              player.hidingSpot = null;
+              player.hideStayTimer = 0;
+              playerMeshHolder.visible = true;
+              hideVignette.classList.remove('show');
+              SFX.hide(false);
+              spawnFloatingText(player.pos.x, 2.2, player.pos.z, T('🔴 은신처 발각! 도망쳐요!', '🔴 Spot Blown! Run!'), '#fb7185');
+            }
+          } else {
+            player.hideStayTimer = 0;
+          }
+        }
+
+        if (player.invulnTimer > 0) {
+          player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+          playerMeshHolder.visible = !player.hidingSpot && (Math.floor(now / 100) % 2 === 0 || player.invulnTimer <= 0);
+        }
+        if (player.snowballCd > 0) player.snowballCd = Math.max(0, player.snowballCd - dt);
+        if (comboTimer > 0) {
+          comboTimer = Math.max(0, comboTimer - dt);
+          if (comboTimer <= 0) combo = 1;
+        }
+
+        let ix = 0, iy = 0;
+        if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+        if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+        if (joy.active) { ix += joy.dx; iy += joy.dy; }
+
+        const mag = Math.hypot(ix, iy);
+        if (mag > 0.14 && !player.hidingSpot) {
+          playerMoving = true;
+          const nx = ix / Math.max(1, mag), ny = iy / Math.max(1, mag);
+          const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+          const worldDx = nx * cosY + ny * sinY;
+          const worldDz = -nx * sinY + ny * cosY;
+
+          const speed = player.sneaking ? 3.2 : 6.5;
+          player.pos.x += worldDx * speed * dt;
+          player.pos.z += worldDz * speed * dt;
+          resolveCollisions(player.pos, 0.45);
+          player.yaw = lerpAngle(player.yaw, Math.atan2(worldDx, worldDz), dt * 14);
+
+          player.stepTimer -= dt;
+          if (player.stepTimer <= 0) {
+            player.stepTimer = player.sneaking ? 0.44 : 0.26;
+            SFX.step(player.sneaking);
+          }
+        }
+
+        playerGroup.position.set(player.pos.x, 0, player.pos.z);
+        playerMeshHolder.rotation.y = player.yaw;
+        playerMeshHolder.scale.set(1, player.sneaking ? 0.84 : 1.0, 1);
+        playerMeshHolder.position.y = playerMoving ? Math.abs(Math.sin(now * (player.sneaking ? 0.008 : 0.015))) * 0.1 : 0;
+
+        if (player.hidingSpot) {
+          noiseRing.visible = false;
+        } else {
+          noiseRing.visible = true;
+          const nr = playerMoving ? (player.sneaking ? 0.85 : 1.95) : 0.65;
+          noiseRing.scale.setScalar(nr);
+          noiseRing.material.color.setHex(player.sneaking ? 0x34d399 : (playerMoving ? 0xf59e0b : 0x38bdf8));
+          noiseRing.material.opacity = playerMoving ? (player.sneaking ? 0.25 : 0.4) : 0.14;
+        }
+
+        updateActionButtonUI();
+        updateHUD();
+      }
+    }
+
+    // 대형 보너스 집 3채 지붕 투명화 + 입구 화살표 맥박 애니메이션
+    bonusHouses.forEach((h, idx) => {
+      h.roofStar.rotation.y += dt * 1.4;
+      h.entryChevron.position.z = (h.d / 2 + 3.45) - Math.sin(now * 0.005 + idx) * 0.35;
+
+      const inside = !player.hidingSpot && isStrictlyInsideHouse(h, player.pos.x, player.pos.z);
+      if (gameState === 'playing' && inside && !h._wasInside) SFX.doorSafe();
+      h._wasInside = inside;
+      const targetOp = inside ? 0.0 : 1.0;
+      h.roofOpacity += (targetOp - h.roofOpacity) * Math.min(1, dt * 9.0);
+      h.roofGroup.visible = h.roofOpacity > 0.04;
+      h.roofGroup.traverse((ch) => {
+        if (ch.isMesh && ch.material) {
+          const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+          mats.forEach((m) => {
+            m.transparent = h.roofOpacity < 0.99;
+            m.opacity = h.roofOpacity;
+          });
+        }
+      });
+
+      const distDoor = Math.hypot(player.pos.x - h.cx, player.pos.z - h.doorZ);
+      placeNpcBadge(h.badge, h.cx, 5.2, h.cz + 1.5, gameState === 'playing' && !inside && distDoor < 28, '🏠 ' + (isEn() ? (h.enName || h.name) : h.name) + T(' (열린 문 ▲)', ' (Open ▲)'));
+    });
+
+    updateNPCs(dt, now, playerMoving);
+    drawMinimap();
+
+    // 높은 항공뷰 카메라 추적 (약 64° 기울기 — 장애물 시야 가림 없음!)
+    if (gameState === 'menu') {
+      const orbitA = now * 0.00012;
+      camera.position.set(Math.sin(orbitA) * 44, 34.0, Math.cos(orbitA) * 44 + 6);
+      camera.lookAt(0, 1.5, -4);
+    } else {
+      const horiz = Math.cos(camPitch) * camDist;
+      const vert = Math.sin(camPitch) * camDist;
+      let shakeX = 0, shakeY = 0;
+      if (camShake > 0) {
+        camShake = Math.max(0, camShake - dt * 1.4);
+        shakeX = (Math.random() - 0.5) * camShake * 0.85;
+        shakeY = (Math.random() - 0.5) * camShake * 0.85;
+      }
+      const desiredX = player.pos.x + Math.sin(camYaw) * horiz + shakeX;
+      const desiredY = Math.max(6.0, vert + 1.5) + shakeY;
+      const desiredZ = player.pos.z + Math.cos(camYaw) * horiz;
+      camera.position.x += (desiredX - camera.position.x) * Math.min(1, dt * 8.0);
+      camera.position.y += (desiredY - camera.position.y) * Math.min(1, dt * 8.0);
+      camera.position.z += (desiredZ - camera.position.z) * Math.min(1, dt * 8.0);
+      camera.lookAt(player.pos.x, 0.8, player.pos.z);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.fov = getStealthFov();
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    syncHudOffsets();
+  });
+  window.addEventListener('orientationchange', syncHudOffsets);
+
+  syncHudOffsets();
+  ensureActiveGifts();
+  animate();
+})();
+</script>
+</body>
+</html>

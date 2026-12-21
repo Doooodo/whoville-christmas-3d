@@ -1,0 +1,279 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMapId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 40 && id.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'eunbyoul0918@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    function isValidWish(data, mapId) {
+      return data.keys().hasAll([
+        'mapId', 'text', 'authorName', 'authorUid', 'authorAvatar', 'theme', 'hearts', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'mapId', 'text', 'authorName', 'authorUid', 'authorAvatar', 'theme', 'hearts', 'createdAt'
+      ])
+      && isValidMapId(data.mapId)
+      && data.mapId == mapId
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 36
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 12
+      && isValidId(data.authorUid)
+      && data.authorAvatar is string && data.authorAvatar in ['elf', 'santa', 'grinch']
+      && data.theme is string && data.theme in ['gold', 'ruby', 'aurora', 'frost']
+      && data.hearts is int && data.hearts >= 0
+      && data.createdAt is timestamp;
+    }
+
+    function isValidStealthScore(data, mapId) {
+      return data.keys().hasAll([
+        'mapId', 'mode', 'playerName', 'playerUid', 'avatar', 'score', 'giftsCount', 'maxCombo', 'survivedSec', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'mapId', 'mode', 'playerName', 'playerUid', 'avatar', 'score', 'giftsCount', 'maxCombo', 'survivedSec', 'createdAt'
+      ])
+      && isValidMapId(data.mapId)
+      && data.mapId == mapId
+      && data.mode is string && data.mode in ['santa', 'grinch']
+      && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 12
+      && isValidId(data.playerUid)
+      && data.avatar is string && data.avatar in ['elf', 'santa', 'grinch']
+      && data.score is int && data.score >= 0 && data.score <= 50000
+      && data.giftsCount is int && data.giftsCount >= 0 && data.giftsCount <= 200
+      && data.maxCombo is int && data.maxCombo >= 1 && data.maxCombo <= 50
+      && data.survivedSec is int && data.survivedSec >= 0 && data.survivedSec <= 1800
+      && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'nickname', 'avatar', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'nickname', 'avatar', 'updatedAt'])
+      && isValidId(data.uid)
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 12
+      && data.avatar is string && data.avatar in ['elf', 'santa', 'grinch']
+      && data.updatedAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidWishHeart(data, userId, wishId) {
+      return data.keys().hasAll(['userId', 'wishId', 'mapId', 'createdAt'])
+      && data.keys().hasOnly(['userId', 'wishId', 'mapId', 'createdAt'])
+      && isValidId(data.userId)
+      && data.userId == userId
+      && data.userId == request.auth.uid
+      && isValidId(data.wishId)
+      && data.wishId == wishId
+      && isValidMapId(data.mapId)
+      && data.createdAt is timestamp
+      && data.createdAt == request.time;
+    }
+
+    // 4. Shared Plaza & Multi-Map Wishes
+    // Guests may create wishes with authorUid == 'guest' and toggle hearts (+/-1 on hearts only).
+    // Verified Google users create wishes with authorUid == request.auth.uid and toggle hearts atomically with wishHearts.
+    match /maps/{mapId}/wishes/{wishId} {
+      allow get: if isValidMapId(mapId)
+        && isValidId(wishId)
+        && existing().mapId == mapId;
+
+      allow list: if isValidMapId(mapId)
+        && existing().mapId == mapId
+        && request.query.limit != null
+        && request.query.limit <= 60;
+
+      allow create: if isValidMapId(mapId)
+        && isValidId(wishId)
+        && isValidWish(incoming(), mapId)
+        && incoming().hearts == 0
+        && incoming().createdAt == request.time
+        && (
+          (isVerified() && incoming().authorUid == request.auth.uid)
+          || (!isSignedIn() && incoming().authorUid == 'guest')
+        );
+
+      allow update: if isValidMapId(mapId)
+        && isValidId(wishId)
+        && isValidWish(incoming(), mapId)
+        && incoming().authorUid == existing().authorUid
+        && incoming().mapId == existing().mapId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['hearts'])
+        && incoming().hearts <= 99999
+        && (
+          // Signed-in verified user: atomic heart (+1/-1) paired with user's wishHeart marker
+          (
+            isVerified()
+            && (
+              (
+                incoming().hearts == existing().hearts + 1
+                && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/wishHearts/$(wishId))
+                && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/wishHearts/$(wishId))
+              )
+              ||
+              (
+                incoming().hearts == existing().hearts - 1
+                && exists(/databases/$(database)/documents/users/$(request.auth.uid)/wishHearts/$(wishId))
+                && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/wishHearts/$(wishId))
+              )
+            )
+          )
+          ||
+          // Non-signed-in guest: allow +1/-1 heart toggle on hearts field only
+          (
+            !isSignedIn()
+            && (
+              incoming().hearts == existing().hearts + 1
+              || (existing().hearts > 0 && incoming().hearts == existing().hearts - 1)
+            )
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidMapId(mapId)
+        && isValidId(wishId)
+        && (
+          (existing().authorUid != 'guest' && existing().authorUid == request.auth.uid)
+          || isAdmin()
+        );
+    }
+
+    // 4-2. Shared Mini-Game Leaderboard Scores (e.g., stealth-village)
+    // Guests may submit scores with playerUid == 'guest' (non-deletable by guests, deletable by admin).
+    // Verified Google users submit scores with playerUid == request.auth.uid (deletable by owner or admin).
+    match /maps/{mapId}/scores/{scoreId} {
+      allow get: if isValidMapId(mapId)
+        && isValidId(scoreId)
+        && existing().mapId == mapId;
+
+      allow list: if isValidMapId(mapId)
+        && existing().mapId == mapId
+        && request.query.limit != null
+        && request.query.limit <= 60;
+
+      allow create: if isValidMapId(mapId)
+        && isValidId(scoreId)
+        && isValidStealthScore(incoming(), mapId)
+        && incoming().createdAt == request.time
+        && (
+          (isVerified() && incoming().playerUid == request.auth.uid)
+          || (!isSignedIn() && incoming().playerUid == 'guest')
+        );
+
+      allow update: if false;
+
+      allow delete: if isVerified()
+        && isValidMapId(mapId)
+        && isValidId(scoreId)
+        && (
+          (existing().playerUid != 'guest' && existing().playerUid == request.auth.uid)
+          || isAdmin()
+        );
+    }
+
+    // 5. Private Owner-Scoped Player Profiles (Multi-Map Shared)
+    match /users/{userId} {
+      allow get: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId);
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'avatar', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+
+      // 5-1. Per-User Wish Heart Markers (Atomically Paired with Wish.hearts)
+      match /wishHearts/{wishId} {
+        allow get: if isVerified()
+          && isValidId(userId)
+          && isValidId(wishId)
+          && request.auth.uid == userId;
+
+        allow list: if isVerified()
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && existing().userId == request.auth.uid
+          && request.query.limit != null
+          && request.query.limit <= 100;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(wishId)
+          && request.auth.uid == userId
+          && isValidWishHeart(incoming(), userId, wishId)
+          && exists(/databases/$(database)/documents/maps/$(incoming().mapId)/wishes/$(wishId))
+          && getAfter(/databases/$(database)/documents/maps/$(incoming().mapId)/wishes/$(wishId)).data.hearts
+             == get(/databases/$(database)/documents/maps/$(incoming().mapId)/wishes/$(wishId)).data.hearts + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(wishId)
+          && request.auth.uid == userId
+          && (
+            !exists(/databases/$(database)/documents/maps/$(existing().mapId)/wishes/$(wishId))
+            || !existsAfter(/databases/$(database)/documents/maps/$(existing().mapId)/wishes/$(wishId))
+            || getAfter(/databases/$(database)/documents/maps/$(existing().mapId)/wishes/$(wishId)).data.hearts
+               == get(/databases/$(database)/documents/maps/$(existing().mapId)/wishes/$(wishId)).data.hearts - 1
+          );
+      }
+    }
+
+    // 6. Admin Registry (Console-Managed Only)
+    match /admins/{adminId} {
+      allow get: if isVerified()
+        && isValidId(adminId)
+        && (request.auth.uid == adminId || isAdmin());
+
+      allow list, create, update, delete: if false;
+    }
+  }
+}

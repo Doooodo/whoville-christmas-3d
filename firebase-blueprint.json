@@ -1,0 +1,235 @@
+{
+  "entities": {
+    "Wish": {
+      "title": "Wish",
+      "description": "A Christmas wish launched at the plaza wishing fountain and displayed on the wooden wish board.",
+      "type": "object",
+      "properties": {
+        "mapId": {
+          "type": "string",
+          "description": "Identifier of the map where the wish was posted.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "description": "The wish message text.",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display nickname of the wish author.",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the wish author, or literal 'guest' when posted without Google login (non-deletable by guests; deletable by admin).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorAvatar": {
+          "type": "string",
+          "description": "Selected 3D character avatar of the author.",
+          "enum": ["elf", "santa", "grinch"]
+        },
+        "theme": {
+          "type": "string",
+          "description": "Firework color theme for launching the wish.",
+          "enum": ["gold", "ruby", "aurora", "frost"]
+        },
+        "hearts": {
+          "type": "integer",
+          "description": "Total number of hearts received by this wish (starts at 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the wish was created."
+        }
+      },
+      "required": [
+        "mapId",
+        "text",
+        "authorName",
+        "authorUid",
+        "authorAvatar",
+        "theme",
+        "hearts",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Shared player profile across the Whoville plaza and future mini-game maps (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Preferred display nickname in the plaza and games.",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Preferred 3D character avatar.",
+          "enum": ["elf", "santa", "grinch"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": ["uid", "nickname", "avatar", "updatedAt"]
+    },
+    "WishHeart": {
+      "title": "WishHeart",
+      "description": "Per-user marker proving a user hearted a specific wish, atomically paired with Wish.hearts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who hearted the wish.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "wishId": {
+          "type": "string",
+          "description": "Document ID of the hearted wish.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mapId": {
+          "type": "string",
+          "description": "Map ID containing the hearted wish.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the heart was created."
+        }
+      },
+      "required": ["userId", "wishId", "mapId", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted database record marking an elevated admin UID (read-only from clients).",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    },
+    "StealthScore": {
+      "title": "StealthScore",
+      "description": "An arcade run score record for the Portal 1 Christmas Stealth mini-game leaderboard.",
+      "type": "object",
+      "properties": {
+        "mapId": {
+          "type": "string",
+          "description": "Identifier of the mini-game map (e.g., stealth-village).",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Played character mode.",
+          "enum": ["santa", "grinch"]
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Display nickname of the player.",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "playerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player, or literal 'guest' when submitted without Google login.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Selected 3D character avatar of the player.",
+          "enum": ["elf", "santa", "grinch"]
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final run score (0 to 50000)."
+        },
+        "giftsCount": {
+          "type": "integer",
+          "description": "Number of gifts delivered or stolen in the run (0 to 200)."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Highest combo streak achieved in the run (1 to 50)."
+        },
+        "survivedSec": {
+          "type": "integer",
+          "description": "Total seconds survived in the run (0 to 1800)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the score was recorded."
+        }
+      },
+      "required": [
+        "mapId",
+        "mode",
+        "playerName",
+        "playerUid",
+        "avatar",
+        "score",
+        "giftsCount",
+        "maxCombo",
+        "survivedSec",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/maps/{mapId}/wishes/{wishId}": {
+      "schema": { "$ref": "#/entities/Wish" },
+      "description": "Shared wishes posted in a specific map (e.g., whoville-plaza)."
+    },
+    "/maps/{mapId}/scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/StealthScore" },
+      "description": "Shared real-time leaderboard scores for a mini-game map (e.g., stealth-village)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-scoped player profile shared across plaza and future game maps."
+    },
+    "/users/{userId}/wishHearts/{wishId}": {
+      "schema": { "$ref": "#/entities/WishHeart" },
+      "description": "Per-user wish heart markers atomically linked to /maps/{mapId}/wishes/{wishId}."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server/console-managed admin registry."
+    }
+  }
+}

@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>크리스마스 잠입 3D - 로우폴리 마을</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Three.js r128 (CDN) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap');
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1b263f;
+    font-family: 'Noto Sans KR', sans-serif;
+    touch-action: none;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  /* 가상 조이스틱 */
+  #joy-zone {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: rgba(27, 38, 63, 0.45);
+    border: 2px solid rgba(254, 240, 138, 0.55);
+    backdrop-filter: blur(6px);
+    position: relative;
+    touch-action: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 0 18px rgba(254, 240, 138, 0.12);
+  }
+  #joy-knob {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fef9c3, #f59e0b);
+    border: 2px solid #ffffff;
+    position: absolute;
+    left: 34px;
+    top: 34px;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  .ctrl-btn {
+    border: 1.5px solid rgba(253, 230, 138, 0.65);
+    box-shadow: 0 5px 0 rgba(10, 15, 28, 0.65), 0 8px 18px rgba(0, 0, 0, 0.35);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    touch-action: none;
+  }
+  .ctrl-btn:active, .ctrl-btn.active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 rgba(10, 15, 28, 0.65);
+  }
+</style>
+</head>
+<body class="text-slate-100">
+
+<!-- 3D 캔버스 -->
+<canvas id="game-canvas"></canvas>
+
+<!-- 상단 최소 HUD (다크 네이비/골드 배지) -->
+<div class="fixed top-3 left-3 right-3 flex items-start justify-between gap-2 pointer-events-none z-10">
+  <div class="flex flex-wrap gap-1.5 sm:gap-2">
+    <div id="hud-mode" class="px-2.5 py-1 rounded-xl bg-slate-950/75 border border-amber-400/50 text-amber-200 text-xs font-bold shadow-lg backdrop-blur-md">
+      🎅 산타(배달)
+    </div>
+    <div id="hud-goal" class="px-2.5 py-1 rounded-xl bg-slate-950/75 border border-amber-200/30 text-amber-50 text-xs font-bold shadow-lg backdrop-blur-md">
+      목표: 0 / 2
+    </div>
+    <div id="hud-zone" class="px-2.5 py-1 rounded-xl bg-slate-950/75 border border-sky-300/35 text-sky-200 text-xs font-bold shadow-lg backdrop-blur-md">
+      마을 마당
+    </div>
+  </div>
+
+  <!-- 우측 상단 시점 45도 회전 버튼 -->
+  <div class="flex gap-1.5 pointer-events-auto">
+    <button id="btn-cam-left" class="ctrl-btn px-3 py-1 rounded-xl bg-slate-900/80 text-amber-200 text-xs sm:text-sm font-bold backdrop-blur-md" aria-label="시점 왼쪽 회전">
+      ◀
+    </button>
+    <button id="btn-cam-right" class="ctrl-btn px-3 py-1 rounded-xl bg-slate-900/80 text-amber-200 text-xs sm:text-sm font-bold backdrop-blur-md" aria-label="시점 오른쪽 회전">
+      ▶
+    </button>
+  </div>
+</div>
+
+<!-- 상호작용 안내 토스트 -->
+<div id="hint-toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-amber-400/95 text-slate-950 text-xs font-black shadow-xl z-10 pointer-events-none">
+  [선물 액션]을 눌러주세요!
+</div>
+
+<!-- 하단 터치 컨트롤 -->
+<div class="fixed bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none z-10">
+  <!-- 왼쪽 가상 조이스틱 -->
+  <div id="joy-zone" class="pointer-events-auto">
+    <div id="joy-knob"></div>
+  </div>
+
+  <!-- 오른쪽 액션 버튼 -->
+  <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
+    <button id="btn-sneak" class="ctrl-btn w-28 h-12 rounded-2xl bg-slate-900/85 text-sky-100 text-xs font-bold leading-tight backdrop-blur-md">
+      살금살금<br><span class="text-[10px] text-sky-300/80">(홀드)</span>
+    </button>
+    <button id="btn-act" class="ctrl-btn w-28 h-14 rounded-2xl bg-amber-600/95 text-white text-sm font-black">
+      🎁 선물 액션
+    </button>
+  </div>
+</div>
+
+<!-- 시작 / 승리 / 패배 오버레이 -->
+<div id="overlay" class="fixed inset-0 bg-[#0d1426]/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+  <div class="w-full max-w-md rounded-3xl bg-[#162038]/95 border border-amber-300/50 p-6 text-center shadow-2xl">
+    <div class="inline-block px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200 text-[11px] font-bold mb-2">
+      로우폴리 3D · 미니어처 쿼터뷰
+    </div>
+    <h1 id="ov-title" class="text-2xl sm:text-3xl font-black text-amber-200 mb-2 tracking-tight">
+      크리스마스 잠입 데모
+    </h1>
+    <p id="ov-desc" class="text-xs sm:text-sm text-slate-200/90 leading-relaxed mb-5">
+      왼쪽 <b>조이스틱</b>으로 이동하고, 오른쪽 화면을 <b>드래그</b>하거나 상단 <b>◀ / ▶</b>로 시점을 돌려보세요.<br><br>
+      오두막 앞문으로 들어가면 <b>지붕이 열리며 따뜻한 거실</b>이 보입니다.<br>
+      자는 주민은 <b>발소리 파동</b>에, 경비원은 <b>손전등 빛</b>에 발각돼요.<br>
+      <span class="text-slate-400 text-[11px]">(PC: WASD/방향키 · Shift 살금 · Space 액션 · Q/E 회전)</span>
+    </p>
+    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+      <button id="btn-santa" class="ctrl-btn px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-black">
+        🎅 산타 모드 (배달)
+      </button>
+      <button id="btn-grinch" class="ctrl-btn px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black">
+        🤢 그린치 모드 (훔치기)
+      </button>
+    </div>
+    <button id="btn-retry" class="hidden ctrl-btn mt-3 w-full px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">
+      같은 모드로 다시 하기
+    </button>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 1. 렌더러, 씬, 카메라 (ACESFilmicToneMapping + 겨울밤 남색)
+// =========================================================
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b263f);
+scene.fog = new THREE.FogExp2(0x1b263f, 0.021);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
+
+function onResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+// =========================================================
+// 2. 조명 설정 (차가운 달빛 vs 따뜻한 호박색 포인트 라이트)
+// =========================================================
+const hemiLight = new THREE.HemisphereLight(0x6e85b7, 0x1a1e33, 0.42);
+scene.add(hemiLight);
+
+const moonLight = new THREE.DirectionalLight(0x88a8e8, 0.62);
+moonLight.position.set(-16, 26, 14);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.width = 1024;
+moonLight.shadow.mapSize.height = 1024;
+moonLight.shadow.camera.near = 2;
+moonLight.shadow.camera.far = 65;
+const sd = 22;
+moonLight.shadow.camera.left = -sd;
+moonLight.shadow.camera.right = sd;
+moonLight.shadow.camera.top = sd;
+moonLight.shadow.camera.bottom = -sd;
+moonLight.shadow.bias = -0.0005;
+scene.add(moonLight);
+
+// =========================================================
+// 3. 절차적 캔버스 텍스처 (눈밭 그레인, 코블스톤, 목재)
+// =========================================================
+function createSnowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c8d6eb';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 650; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const r = 1 + Math.random() * 4;
+    g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(130,152,186,0.16)';
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  return tex;
+}
+
+function createCobbleTexture(repX = 1, repY = 4) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  // 눈이 끼인 줄눈
+  g.fillStyle = '#b4c4db';
+  g.fillRect(0, 0, 128, 128);
+  const cols = ['#647082', '#707d91', '#5a6678', '#7a8699'];
+  for (let row = 0; row < 4; row++) {
+    const offset = (row % 2) * 16;
+    for (let col = -1; col < 5; col++) {
+      g.fillStyle = cols[Math.floor(Math.random() * cols.length)];
+      const x = col * 32 + offset + 3;
+      const y = row * 32 + 3;
+      g.fillRect(x, y, 26, 26);
+      // 윗면 하이라이트
+      g.fillStyle = 'rgba(255,255,255,0.12)';
+      g.fillRect(x, y, 26, 6);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repX, repY);
+  return tex;
+}
+
+function createWoodTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6f4b32';
+  g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 16) {
+    g.fillStyle = (y / 16) % 2 === 0 ? 'rgba(0,0,0,0.08)' : 'rgba(255,220,180,0.06)';
+    g.fillRect(0, y, 128, 14);
+    g.fillStyle = 'rgba(30,15,5,0.35)';
+    g.fillRect(0, y + 14, 128, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+const snowTex = createSnowTexture();
+const woodTex = createWoodTexture();
+
+// 재질 생성 헬퍼 (모든 로우폴리 오브젝트 flatShading: true)
+const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({
+  color,
+  map: opts.map || null,
+  flatShading: true,
+  roughness: opts.roughness !== undefined ? opts.roughness : 0.88,
+  metalness: opts.metalness !== undefined ? opts.metalness : 0.04,
+  emissive: opts.emissive || 0x000000,
+  emissiveIntensity: opts.emissiveIntensity || 0,
+  transparent: !!opts.transparent,
+  opacity: opts.opacity !== undefined ? opts.opacity : 1
+});
+
+// 충돌 박스 목록
+const colliders = []; // { x1, z1, x2, z2, occludesVision }
+function addCollider(cx, cz, w, d, occludesVision = true) {
+  colliders.push({ x1: cx - w / 2, z1: cz - d / 2, x2: cx + w / 2, z2: cz + d / 2, occludesVision });
+}
+
+// =========================================================
+// 4. 지면 & 코블스톤 돌길
+// =========================================================
+const ground = new THREE.Mesh(
+  new THREE.BoxGeometry(56, 0.4, 56),
+  mat(0xdce6f5, { map: snowTex, roughness: 0.95 })
+);
+ground.position.y = -0.2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+function addCobblePath(x, z, w, d, rx, ry) {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(w, 0.06, d),
+    mat(0xffffff, { map: createCobbleTexture(rx, ry), roughness: 0.9 })
+  );
+  m.position.set(x, 0.015, z);
+  m.receiveShadow = true;
+  scene.add(m);
+}
+addCobblePath(0, 5.4, 2.2, 7.6, 1, 3.5);
+addCobblePath(-2.8, 8.2, 9.8, 1.9, 4.5, 1);
+addCobblePath(4.8, 4.4, 8.8, 1.7, 4, 1);
+
+// =========================================================
+// 5. 공용 소품 빌더 (창문, 처마 전구, 나무 울타리, 상자, 트리)
+// =========================================================
+const blinkingLights = [];
+
+function createWarmWindow(w = 1.15, h = 1.15) {
+  const g = new THREE.Group();
+  const frameMat = mat(0x4a2f1d);
+  const glassMat = mat(0xffd27d, { emissive: 0xffaa33, emissiveIntensity: 1.55, roughness: 0.3 });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), glassMat);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.12, 0.2), frameMat); top.position.y = h / 2;
+  const bot = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, 0.14, 0.24), frameMat); bot.position.y = -h / 2;
+  const left = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.18), frameMat); left.position.x = -w / 2;
+  const right = left.clone(); right.position.x = w / 2;
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, 0.16), frameMat);
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.16), frameMat);
+  g.add(back, top, bot, left, right, crossV, crossH);
+  return g;
+}
+
+function addStringLights(parent, x1, y1, z1, x2, y2, z2, count = 9) {
+  const palette = [0xff4d4f, 0xffd666, 0x52c41a, 0x40a9ff];
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const col = palette[i % palette.length];
+    const bm = mat(col, { emissive: col, emissiveIntensity: 1.4, roughness: 0.2 });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), bm);
+    const sag = Math.sin(t * Math.PI) * 0.18;
+    bulb.position.set(
+      x1 + (x2 - x1) * t,
+      y1 + (y2 - y1) * t - sag,
+      z1 + (z2 - z1) * t
+    );
+    parent.add(bulb);
+    blinkingLights.push({ mesh: bulb, phase: i * 0.65 });
+  }
+}
+
+function addPicketFence(x1, z1, x2, z2, registerCollider = true) {
+  const len = Math.hypot(x2 - x1, z2 - z1);
+  const ang = Math.atan2(x2 - x1, z2 - z1);
+  const g = new THREE.Group();
+  const fMat = mat(0x8a5a36, { map: woodTex });
+  const posts = Math.max(2, Math.floor(len / 0.42));
+  for (let i = 0; i <= posts; i++) {
+    const pz = (i / posts) * len - len / 2;
+    const picket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 0.22), fMat);
+    picket.position.set(0, 0.42, pz);
+    picket.castShadow = true;
+    picket.receiveShadow = true;
+    g.add(picket);
+  }
+  const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, len), fMat);
+  railTop.position.set(0, 0.65, 0);
+  const railBot = railTop.clone(); railBot.position.y = 0.28;
+  g.add(railTop, railBot);
+
+  g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
+  g.rotation.y = ang;
+  scene.add(g);
+
+  if (registerCollider) {
+    const w = Math.abs(x2 - x1) + 0.35;
+    const d = Math.abs(z2 - z1) + 0.35;
+    addCollider((x1 + x2) / 2, (z1 + z2) / 2, w, d, false);
+  }
+}
+
+function addWoodenCrate(x, z, size = 0.72) {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), mat(0x8f5b32, { map: woodTex }));
+  box.position.y = size / 2;
+  box.castShadow = true; box.receiveShadow = true;
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(size + 0.04, 0.1, size + 0.04), mat(0x52341c));
+  trim.position.y = size - 0.08;
+  const trimB = trim.clone(); trimB.position.y = 0.08;
+  g.add(box, trim, trimB);
+  g.position.set(x, 0, z);
+  g.rotation.y = 0.25;
+  scene.add(g);
+  addCollider(x, z, size, size, false);
+}
+
+function createPineTree(x, z, scale = 1, decorated = false) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.3 * scale, 0.9 * scale, 6), mat(0x5a3a22));
+  trunk.position.y = 0.45 * scale; trunk.castShadow = true;
+  g.add(trunk);
+
+  const greens = [0x1c4a35, 0x225a3e, 0x296b47];
+  for (let i = 0; i < 3; i++) {
+    const r = (1.45 - i * 0.34) * scale;
+    const h = (1.35 - i * 0.14) * scale;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mat(greens[i]));
+    cone.position.y = (1.28 + i * 0.82) * scale;
+    cone.castShadow = true; cone.receiveShadow = true;
+    g.add(cone);
+
+    const snowCap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.72, h * 0.46, 7), mat(0xe8f0fc));
+    snowCap.position.y = (1.68 + i * 0.82) * scale;
+    snowCap.castShadow = true;
+    g.add(snowCap);
+  }
+
+  if (decorated) {
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.24 * scale, 0),
+      mat(0xffe58f, { emissive: 0xfacc15, emissiveIntensity: 1.6 })
+    );
+    star.position.y = 3.7 * scale;
+    g.add(star);
+
+    const cols = [0xff4d4f, 0xffd666, 0x52c41a, 0x40a9ff];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const tier = i % 2;
+      const rad = (tier === 0 ? 1.02 : 0.72) * scale;
+      const col = cols[i % cols.length];
+      const bm = mat(col, { emissive: col, emissiveIntensity: 1.4 });
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.1 * scale, 6, 6), bm);
+      b.position.set(Math.cos(a) * rad, (1.15 + tier * 0.88) * scale, Math.sin(a) * rad);
+      g.add(b);
+      blinkingLights.push({ mesh: b, phase: i * 0.55 });
+    }
+    const treeGlow = new THREE.PointLight(0xffd27d, 0.75, 6);
+    treeGlow.position.set(0, 2.1 * scale, 0);
+    g.add(treeGlow);
+  }
+  g.position.set(x, 0, z);
+  scene.add(g);
+  return g;
+}
+
+// 빈티지 가로등 (따뜻한 호박색 빛 웅덩이)
+function addLamp(x, z) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.45, 6), mat(0x283142));
+  base.position.y = 0.22; base.castShadow = true;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 2.9, 6), mat(0x222938));
+  pole.position.y = 1.85; pole.castShadow = true;
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.28, 4), mat(0x1f2533));
+  cap.rotation.y = Math.PI / 4; cap.position.y = 3.72;
+  const glass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.38, 0.44, 0.38),
+    mat(0xffe599, { emissive: 0xffb732, emissiveIntensity: 2.0, roughness: 0.2 })
+  );
+  glass.position.y = 3.4;
+
+  const pl = new THREE.PointLight(0xffb84d, 1.35, 9.5, 1.6);
+  pl.position.set(0, 3.25, 0);
+
+  // 눈밭 위 따뜻한 노란 빛 웅덩이
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(2.3, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0.15, depthWrite: false })
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.04;
+
+  g.add(base, pole, cap, glass, pl, pool);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+
+// 귀여운 눈사람 (당근 코, 빨간 목도리, 나뭇가지 팔)
+function addSnowman(x, z) {
+  const g = new THREE.Group();
+  const sMat = mat(0xeff5ff);
+  const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.56, 8, 7), sMat); b1.position.y = 0.5; b1.castShadow = true;
+  const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.39, 8, 7), sMat); b2.position.y = 1.18; b2.castShadow = true;
+  const scarf = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.33, 0.15, 8), mat(0xdc2626)); scarf.position.y = 0.96;
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 5), mat(0xf97316));
+  nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.2, 0.44);
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), mat(0x111827)); eyeL.position.set(-0.13, 1.28, 0.34);
+  const eyeR = eyeL.clone(); eyeR.position.x = 0.13;
+  const armMat = mat(0x5c3a21);
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.06), armMat);
+  armL.position.set(-0.66, 0.65, 0); armL.rotation.z = 0.45;
+  const armR = armL.clone(); armR.position.x = 0.66; armR.rotation.z = -0.45;
+
+  g.add(b1, b2, scarf, nose, eyeL, eyeR, armL, armR);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  addCollider(x, z, 0.95, 0.95, false);
+}
+
+// =========================================================
+// 6. 메인 오두막 (진입 가능 + 다락방 지붕 + 굴뚝 연기 + 실내 거실)
+// =========================================================
+const houseBounds = { x1: -4.2, x2: 4.2, z1: -6.2, z2: 1.8 };
+const houseGroup = new THREE.Group();
+scene.add(houseGroup);
+
+// 실내 나무 바닥 & 붉은 러그
+const woodFloor = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.1, 7.8), mat(0x7c4a2d, { map: woodTex }));
+woodFloor.position.set(0, 0.03, -2.2); woodFloor.receiveShadow = true;
+houseGroup.add(woodFloor);
+
+const rug = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.05, 2.6), mat(0xa82020));
+rug.position.set(0, 0.09, -1.6); rug.receiveShadow = true;
+houseGroup.add(rug);
+
+// 벽 + 돌 기초 빌더
+const wallMat = mat(0xbc9670, { map: woodTex });
+const stoneBaseMat = mat(0x5b6472);
+function addHouseWall(x, z, w, d, h = 2.7) {
+  const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.42, d + 0.08), stoneBaseMat);
+  base.position.set(x, 0.21, z); base.castShadow = true; base.receiveShadow = true;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h - 0.42, d), wallMat);
+  body.position.set(x, 0.42 + (h - 0.42) / 2, z); body.castShadow = true; body.receiveShadow = true;
+  houseGroup.add(base, body);
+  addCollider(x, z, w, d, true);
+}
+
+addHouseWall(0, -6.2, 8.6, 0.42);
+addHouseWall(-4.2, -2.2, 0.42, 8.0);
+addHouseWall(4.2, -2.2, 0.42, 8.0);
+addHouseWall(-2.75, 1.8, 2.9, 0.42);
+addHouseWall(2.75, 1.8, 2.9, 0.42);
+
+// 앞벽 따뜻한 노란 창문 2개 + 옆벽 창문 + 창문 포인트 라이트
+const winFL = createWarmWindow(1.15, 1.15); winFL.position.set(-2.75, 1.55, 2.02);
+const winFR = createWarmWindow(1.15, 1.15); winFR.position.set(2.75, 1.55, 2.02);
+const winSide = createWarmWindow(1.3, 1.1); winSide.rotation.y = Math.PI / 2; winSide.position.set(4.42, 1.55, -2.1);
+houseGroup.add(winFL, winFR, winSide);
+
+const winLightFL = new THREE.PointLight(0xffb84d, 0.85, 6); winLightFL.position.set(-2.75, 1.55, 2.9);
+const winLightFR = new THREE.PointLight(0xffb84d, 0.85, 6); winLightFR.position.set(2.75, 1.55, 2.9);
+houseGroup.add(winLightFL, winLightFR);
+
+// 문틀 & 크리스마스 리스
+const postMat = mat(0x4a2e1b);
+const postL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.4, 0.56), postMat); postL.position.set(-1.25, 1.2, 1.8);
+const postR = postL.clone(); postR.position.x = 1.25;
+const postTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.28, 0.58), postMat); postTop.position.set(0, 2.45, 1.8);
+houseGroup.add(postL, postR, postTop);
+
+const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.09, 6, 12), mat(0x1e5c37));
+wreath.position.set(0, 2.45, 2.15);
+const wreathBow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.08), mat(0xdc2626));
+wreathBow.position.set(0, 2.18, 2.2);
+houseGroup.add(wreath, wreathBow);
+
+// 처마 알록달록 전구
+addStringLights(houseGroup, -4.4, 2.65, 2.12, 4.4, 2.65, 2.12, 11);
+
+// 실내 거실 가구: 빨간 소파, 벽난로, 식탁, 트리
+const indoorLight = new THREE.PointLight(0xffb973, 1.35, 11);
+indoorLight.position.set(0, 2.9, -2.2);
+houseGroup.add(indoorLight);
+
+const sofa = new THREE.Group();
+const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.55, 0.92), mat(0xdc2626)); sofaBase.position.y = 0.28; sofaBase.castShadow = true;
+const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.72, 0.24), mat(0xb91c1c)); sofaBack.position.set(0, 0.65, -0.34); sofaBack.castShadow = true;
+const armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.5, 0.92), mat(0x991b1b)); armL.position.set(-1.18, 0.5, 0);
+const armR = armL.clone(); armR.position.x = 1.18;
+sofa.add(sofaBase, sofaBack, armL, armR);
+sofa.position.set(-2.2, 0, -4.4);
+houseGroup.add(sofa);
+addCollider(-2.2, -4.4, 2.5, 1.0, false);
+
+const fpBase = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.75, 0.85), stoneBaseMat); fpBase.position.set(0, 0.88, -5.65); fpBase.castShadow = true;
+const fpFire = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.68, 0.42), mat(0xff9924, { emissive: 0xff6600, emissiveIntensity: 2.0 }));
+fpFire.position.set(0, 0.42, -5.32);
+houseGroup.add(fpBase, fpFire);
+const fireLight = new THREE.PointLight(0xff802b, 1.45, 7.5);
+fireLight.position.set(0, 0.95, -4.7);
+houseGroup.add(fireLight);
+addCollider(0, -5.65, 1.9, 0.85, false);
+
+const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.16, 1.15), mat(0x9a5b32, { map: woodTex }));
+tableTop.position.set(2.2, 0.82, -1.6); tableTop.castShadow = true;
+const tableLeg = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.78, 0.65), mat(0x5c381f));
+tableLeg.position.set(2.2, 0.39, -1.6);
+houseGroup.add(tableTop, tableLeg);
+addCollider(2.2, -1.6, 1.85, 1.15, false);
+
+createPineTree(2.6, -4.4, 0.78, true);
+addCollider(2.6, -4.4, 1.0, 1.0, false);
+
+// 지붕 그룹 (다락방 도머 창문 + 눈 덮인 박공지붕 + 굴뚝)
+const roofGroup = new THREE.Group();
+const roofMats = [];
+const roofDarkMat = mat(0x475569, { transparent: true, opacity: 1 });
+const roofSnowMat = mat(0xe6eef8, { transparent: true, opacity: 1 });
+const roofWallMat = mat(0xbc9670, { map: woodTex, transparent: true, opacity: 1 });
+roofMats.push(roofDarkMat, roofSnowMat, roofWallMat);
+
+// 박공 지붕 양쪽 경사면
+const slopeGeo = new THREE.BoxGeometry(9.2, 0.34, 5.2);
+const slopeF = new THREE.Mesh(slopeGeo, roofSnowMat);
+slopeF.position.set(0, 3.85, -0.35); slopeF.rotation.x = Math.PI / 5.2; slopeF.castShadow = true;
+const slopeB = new THREE.Mesh(slopeGeo, roofSnowMat);
+slopeB.position.set(0, 3.85, -4.05); slopeB.rotation.x = -Math.PI / 5.2; slopeB.castShadow = true;
+
+// 용마루 보
+const ridge = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.32, 0.4), roofDarkMat);
+ridge.position.set(0, 5.15, -2.2);
+
+// 양옆 삼각 박공 벽
+const gableGeo = new THREE.ConeGeometry(4.1, 2.5, 4);
+gableGeo.rotateY(Math.PI / 4);
+gableGeo.scale(0.14, 1, 1.4);
+const gableL = new THREE.Mesh(gableGeo, roofWallMat); gableL.position.set(-4.15, 3.9, -2.2);
+const gableR = gableL.clone(); gableR.position.x = 4.15;
+
+// 다락방 (도머) 지붕 + 작은 노란 창
+const dormerBox = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.35, 1.5), roofWallMat);
+dormerBox.position.set(1.5, 4.15, 0.25); dormerBox.castShadow = true;
+const dormerRoof = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.9, 4), roofSnowMat);
+dormerRoof.rotation.y = Math.PI / 4; dormerRoof.position.set(1.5, 5.15, 0.25);
+const dormerWin = createWarmWindow(0.75, 0.72);
+dormerWin.position.set(1.5, 4.12, 1.02);
+
+// 굴뚝
+const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.2, 0.85), stoneBaseMat);
+chimney.position.set(-2.3, 4.8, -3.7); chimney.castShadow = true;
+const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.22, 1.05), roofDarkMat);
+chimneyCap.position.set(-2.3, 5.95, -3.7);
+
+roofGroup.add(slopeF, slopeB, ridge, gableL, gableR, dormerBox, dormerRoof, dormerWin, chimney, chimneyCap);
+scene.add(roofGroup);
+
+// 굴뚝 연기 파티클 (저다각형 구)
+const smokes = [];
+let smokeTimer = 0;
+function spawnSmoke() {
+  const sm = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.28, 0),
+    mat(0xdce6f5, { transparent: true, opacity: 0.55 })
+  );
+  sm.position.set(-2.3 + (Math.random() - 0.5) * 0.2, 6.2, -3.7);
+  scene.add(sm);
+  smokes.push({ mesh: sm, life: 2.2, vy: 1.0 + Math.random() * 0.4 });
+}
+
+// =========================================================
+// 7. 배경 오두막 2채 (마을 밀도 상승)
+// =========================================================
+function addBackgroundCottage(x, z, rotY) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.4, 4.6), stoneBaseMat);
+  base.position.y = 0.2; base.castShadow = true; base.receiveShadow = true;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.3, 4.4), wallMat);
+  body.position.y = 1.5; body.castShadow = true; body.receiveShadow = true;
+  const rf = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.3, 3.3), mat(0xe6eef8));
+  rf.position.set(0, 3.35, 1.15); rf.rotation.x = Math.PI / 5; rf.castShadow = true;
+  const rb = rf.clone(); rb.position.z = -1.15; rb.rotation.x = -Math.PI / 5;
+  const win = createWarmWindow(1.1, 1.0); win.position.set(-1.3, 1.45, 2.24);
+  const win2 = createWarmWindow(1.1, 1.0); win2.position.set(1.3, 1.45, 2.24);
+  const pl = new THREE.PointLight(0xffb84d, 0.85, 7); pl.position.set(0, 1.6, 3.4);
+  addStringLights(g, -2.8, 2.55, 2.35, 2.8, 2.55, 2.35, 7);
+  g.add(base, body, rf, rb, win, win2, pl);
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  scene.add(g);
+  addCollider(x, z, 5.8, 4.6, true);
+}
+addBackgroundCottage(-12.5, -9.2, 0.35);
+addBackgroundCottage(13.2, -7.8, -0.45);
+
+// =========================================================
+// 8. 마당 울타리, 상자, 트리, 가로등, 눈사람, 썰매 구역
+// =========================================================
+addPicketFence(-5.4, 2.1, -1.6, 2.1);
+addPicketFence(-5.4, 2.1, -5.4, -1.6);
+addPicketFence(1.6, 2.1, 5.4, 2.1);
+addWoodenCrate(-3.6, 2.8, 0.72);
+addWoodenCrate(-4.35, 2.9, 0.56);
+
+// 야외 큰 크리스마스 트리 (목표 1 근처)
+createPineTree(-8.4, 4.2, 1.28, true);
+addCollider(-8.4, 4.2, 1.5, 1.5, false);
+
+// 배경 소나무들
+const bgTrees = [
+  [-11.5, -1.5, 1.05], [-7.5, -11.5, 1.15], [8.5, -10.5, 1.1],
+  [12.5, 1.5, 1.15], [-12.5, 9.2, 1.0], [11.2, 9.5, 1.05], [0.5, -12.5, 1.2]
+];
+bgTrees.forEach(([tx, tz, sc]) => {
+  createPineTree(tx, tz, sc, false);
+  addCollider(tx, tz, 1.1, 1.1, false);
+});
+
+// 빈티지 가로등 5개
+addLamp(-2.1, 4.6);
+addLamp(6.6, 5.8);
+addLamp(-6.2, 6.2);
+addLamp(-8.8, -4.5);
+addLamp(9.4, -2.5);
+
+// 귀여운 눈사람
+addSnowman(-5.2, 3.2);
+addSnowman(5.2, 2.9);
+
+// 경비 엄폐용 돌담 (시야 차단)
+const coverWall = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.85, 0.6), stoneBaseMat);
+coverWall.position.set(7.2, 0.92, 0.4);
+coverWall.castShadow = true; coverWall.receiveShadow = true;
+scene.add(coverWall);
+addCollider(7.2, 0.4, 3.8, 0.6, true);
+
+// 썰매 시작 / 복귀 구역
+const sleighZone = { x: 0.2, z: 9.2, r: 2.0 };
+const sleighPad = new THREE.Mesh(
+  new THREE.RingGeometry(1.45, 1.85, 24),
+  new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+);
+sleighPad.rotation.x = -Math.PI / 2;
+sleighPad.position.set(sleighZone.x, 0.05, sleighZone.z);
+scene.add(sleighPad);
+
+const sleighGroup = new THREE.Group();
+const slBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.52, 1.0), mat(0xb91c1c));
+slBody.position.y = 0.38; slBody.castShadow = true;
+const slRunnerMat = mat(0xd4af37);
+const runL = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.1, 0.12), slRunnerMat); runL.position.set(0, 0.06, -0.45);
+const runR = runL.clone(); runR.position.z = 0.45;
+sleighGroup.add(slBody, runL, runR);
+sleighGroup.position.set(sleighZone.x + 1.5, 0, sleighZone.z + 0.4);
+sleighGroup.rotation.y = -0.35;
+scene.add(sleighGroup);
+
+// =========================================================
+// 9. 목표 선물 2곳 (야외 트리 앞 + 오두막 거실 안)
+// =========================================================
+const targetDefs = [
+  { x: -7.0, z: 5.4, label: '야외 트리' },
+  { x: 0.0, z: -1.6, label: '거실 카펫' }
+];
+const targets = [];
+
+function createGiftMesh() {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.65, 0.76), mat(0xdc2626));
+  box.position.y = 0.33; box.castShadow = true;
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.69, 0.16), mat(0xfacc15)); r1.position.y = 0.33;
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.69, 0.8), mat(0xfacc15)); r2.position.y = 0.33;
+  g.add(box, r1, r2);
+  return g;
+}
+
+targetDefs.forEach(def => {
+  const marker = new THREE.Mesh(
+    new THREE.RingGeometry(0.62, 0.88, 22),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  marker.rotation.x = -Math.PI / 2;
+  marker.position.set(def.x, 0.13, def.z);
+  scene.add(marker);
+
+  const gift = createGiftMesh();
+  gift.position.set(def.x, 0.06, def.z);
+  scene.add(gift);
+
+  targets.push({ ...def, done: false, marker, gift });
+});
+
+// =========================================================
+// 10. 자는 주민 (점선 청각 감지 링 + Zzz)
+// =========================================================
+const sleeper = { x: -3.2, z: 6.4, hearR: 3.6 };
+const sleeperGroup = new THREE.Group();
+const sleeperBody = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.45, 0.68), mat(0x475569));
+sleeperBody.position.y = 0.25; sleeperBody.castShadow = true;
+const sleeperHead = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), mat(0xfde68a));
+sleeperHead.position.set(-0.42, 0.45, 0);
+sleeperGroup.add(sleeperBody, sleeperHead);
+sleeperGroup.position.set(sleeper.x, 0, sleeper.z);
+scene.add(sleeperGroup);
+
+const hearRing = new THREE.Mesh(
+  new THREE.RingGeometry(sleeper.hearR - 0.08, sleeper.hearR, 40),
+  new THREE.MeshBasicMaterial({ color: 0x94a3b8, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+);
+hearRing.rotation.x = -Math.PI / 2;
+hearRing.position.set(sleeper.x, 0.07, sleeper.z);
+scene.add(hearRing);
+
+function makeZzzSprite() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.font = 'bold 42px sans-serif'; g.fillStyle = '#e2e8f0'; g.textAlign = 'center';
+  g.fillText('Zzz', 64, 46);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  sp.scale.set(1.45, 0.72, 1);
+  return sp;
+}
+const zzzSprite = makeZzzSprite();
+zzzSprite.position.set(sleeper.x, 1.35, sleeper.z);
+scene.add(zzzSprite);
+
+// =========================================================
+// 11. 순찰 경비원 (손전등 원뿔 + 바닥 빛 풀)
+// =========================================================
+const guard = {
+  x: 6.2, z: 4.6, angle: Math.PI, speed: 2.25, range: 5.8, fov: 0.72,
+  pts: [
+    { x: 6.2, z: 4.8 }, { x: 9.2, z: 4.8 },
+    { x: 9.2, z: -3.0 }, { x: 5.8, z: -3.0 }
+  ],
+  idx: 1
+};
+const guardGroup = new THREE.Group();
+const gBody = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.88, 0.46), mat(0x2d3b2b)); gBody.position.y = 0.65; gBody.castShadow = true;
+const gHead = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), mat(0xfed7aa)); gHead.position.y = 1.32; gHead.castShadow = true;
+const gHat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.28, 0.58), mat(0x1f2937)); gHat.position.y = 1.58;
+const flashBody = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.34, 6), mat(0x374151));
+flashBody.rotation.x = Math.PI / 2; flashBody.position.set(0.32, 0.85, 0.28);
+
+const coneGeo = new THREE.ConeGeometry(Math.tan(guard.fov / 2) * guard.range, guard.range, 20, 1, true);
+coneGeo.translate(0, -guard.range / 2, 0);
+coneGeo.rotateX(-Math.PI / 2);
+const visionCone = new THREE.Mesh(
+  coneGeo,
+  new THREE.MeshBasicMaterial({ color: 0xffe58f, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false })
+);
+visionCone.position.set(0.25, 0.82, 0.32);
+
+const gLight = new THREE.PointLight(0xffdf7e, 1.35, 8.5);
+gLight.position.set(0.2, 1.0, 2.8);
+
+const gPool = new THREE.Mesh(
+  new THREE.CircleGeometry(1.9, 18),
+  new THREE.MeshBasicMaterial({ color: 0xffe58f, transparent: true, opacity: 0.22, depthWrite: false })
+);
+gPool.rotation.x = -Math.PI / 2;
+gPool.position.set(0.2, 0.05, 3.2);
+
+guardGroup.add(gBody, gHead, gHat, flashBody, visionCone, gLight, gPool);
+guardGroup.position.set(guard.x, 0, guard.z);
+scene.add(guardGroup);
+
+// =========================================================
+// 12. 플레이어 (산타 / 그린치 + 선물 자루)
+// =========================================================
+const player = { x: sleighZone.x, z: sleighZone.z, r: 0.46, angle: Math.PI, sneaking: false, stepTimer: 0, bob: 0 };
+const playerGroup = new THREE.Group();
+const pBodyMat = mat(0xdc2626);
+const pHeadMat = mat(0xfed7aa);
+const pHatMat = mat(0xb91c1c);
+const pBeardMat = mat(0xf8fafc);
+
+const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.88, 0.52), pBodyMat); pBody.position.y = 0.64; pBody.castShadow = true;
+const pBelt = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.16, 0.55), mat(0x1e293b)); pBelt.position.y = 0.52;
+const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), pHeadMat); pHead.position.y = 1.3; pHead.castShadow = true;
+const pBeard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.18), pBeardMat); pBeard.position.set(0, 1.1, 0.26);
+const pHat = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.58, 6), pHatMat); pHat.position.y = 1.75;
+const pPom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), mat(0xffffff)); pPom.position.y = 2.04;
+const pSack = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), mat(0x9a6b3e)); pSack.position.set(0, 0.82, -0.44); pSack.castShadow = true;
+
+playerGroup.add(pBody, pBelt, pHead, pBeard, pHat, pPom, pSack);
+playerGroup.position.set(player.x, 0, player.z);
+scene.add(playerGroup);
+
+// =========================================================
+// 13. 눈송이, 발자국, 소리 파동 링
+// =========================================================
+const snowCount = 220;
+const snowPos = new Float32Array(snowCount * 3);
+for (let i = 0; i < snowCount; i++) {
+  snowPos[i * 3] = (Math.random() - 0.5) * 44;
+  snowPos[i * 3 + 1] = Math.random() * 18;
+  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+}
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+scene.add(new THREE.Points(
+  snowGeo,
+  new THREE.PointsMaterial({ color: 0xeaf2ff, size: 0.16, transparent: true, opacity: 0.82 })
+));
+
+const ripples = [];
+function spawnRipple(x, z, maxR, colorHex) {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.44, 28),
+    new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.08, z);
+  scene.add(m);
+  ripples.push({ mesh: m, r: 0.4, maxR, alpha: 0.85 });
+}
+
+const footprints = [];
+function spawnFootprint(x, z, ang) {
+  const fp = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.03, 0.3),
+    new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.38 })
+  );
+  fp.position.set(x, 0.05, z);
+  fp.rotation.y = ang;
+  scene.add(fp);
+  footprints.push({ mesh: fp, life: 4.0 });
+  if (footprints.length > 36) {
+    const old = footprints.shift();
+    scene.remove(old.mesh);
+  }
+}
+
+// =========================================================
+// 14. 게임 상태 & 모드 로직
+// =========================================================
+let state = 'menu';
+let mode = 'santa';
+let camYaw = 0.55;
+let targetCamYaw = 0.55;
+const camDist = 15.8;
+const camHeight = 13.8; // 대각선 위 40~45도 쿼터뷰 부감 각도
+
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ov-title');
+const ovDesc = document.getElementById('ov-desc');
+const btnRetry = document.getElementById('btn-retry');
+const hintToast = document.getElementById('hint-toast');
+
+function syncGiftVisibility() {
+  targets.forEach(t => {
+    t.gift.visible = (mode === 'santa') ? t.done : !t.done;
+    t.marker.visible = !t.done;
+  });
+}
+
+function isPlayerInside() {
+  return player.x > houseBounds.x1 && player.x < houseBounds.x2 &&
+         player.z > houseBounds.z1 && player.z < houseBounds.z2;
+}
+
+function updateHUD() {
+  const doneCount = targets.filter(t => t.done).length;
+  document.getElementById('hud-mode').textContent = mode === 'santa' ? '🎅 산타(배달)' : '🤢 그린치(훔치기)';
+  document.getElementById('hud-goal').textContent = mode === 'santa'
+    ? `배달: ${doneCount} / ${targets.length}`
+    : (doneCount < targets.length ? `훔치기: ${doneCount} / ${targets.length}` : '썰매로 복귀!');
+  document.getElementById('hud-zone').textContent = isPlayerInside() ? '🏠 거실 안' : '🌲 마을 마당';
+  const near = targets.some(t => !t.done && Math.hypot(player.x - t.x, player.z - t.z) < 2.1);
+  hintToast.classList.toggle('hidden', !near || state !== 'play');
+}
+
+function startGame(selectedMode) {
+  mode = selectedMode;
+  state = 'play';
+  player.x = sleighZone.x; player.z = sleighZone.z; player.angle = Math.PI;
+  camYaw = 0.55; targetCamYaw = 0.55;
+
+  if (mode === 'santa') {
+    pBodyMat.color.setHex(0xdc2626); pHeadMat.color.setHex(0xfed7aa);
+    pHatMat.color.setHex(0xb91c1c); pBeard.visible = true;
+  } else {
+    pBodyMat.color.setHex(0x16a34a); pHeadMat.color.setHex(0x4ade80);
+    pHatMat.color.setHex(0xb91c1c); pBeard.visible = false;
+  }
+
+  targets.forEach(t => { t.done = false; });
+  syncGiftVisibility();
+  guard.x = 6.2; guard.z = 4.6; guard.idx = 1;
+  overlay.classList.add('hidden');
+  updateHUD();
+}
+
+function endGame(win, reasonHtml) {
+  state = win ? 'win' : 'lose';
+  overlay.classList.remove('hidden');
+  btnRetry.classList.remove('hidden');
+  if (win) {
+    ovTitle.textContent = mode === 'santa' ? '🎄 배달 완료!' : '💚 훔치기 대성공!';
+    ovDesc.innerHTML = mode === 'santa'
+      ? '마을 트리와 따뜻한 오두막 거실까지 안 들키고 선물을 돌렸어요!'
+      : '모든 선물을 감쪽같이 챙겨서 썰매로 복귀했어요!';
+  } else {
+    ovTitle.textContent = '🚨 발각됨!';
+    ovDesc.innerHTML = reasonHtml;
+  }
+  updateHUD();
+}
+
+document.getElementById('btn-santa').onclick = () => startGame('santa');
+document.getElementById('btn-grinch').onclick = () => startGame('grinch');
+btnRetry.onclick = () => startGame(mode);
+
+// =========================================================
+// 15. 입력 (터치 조이스틱 + 드래그 회전 + 키보드)
+// =========================================================
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space' && state === 'play') doAction();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const joyZone = document.getElementById('joy-zone');
+const joyKnob = document.getElementById('joy-knob');
+const joy = { active: false, id: null, dx: 0, dy: 0, cx: 0, cy: 0 };
+
+function updateKnob() {
+  joyKnob.style.left = (34 + joy.dx * 36) + 'px';
+  joyKnob.style.top = (34 + joy.dy * 36) + 'px';
+}
+joyZone.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  joy.active = true; joy.id = e.pointerId;
+  joyZone.setPointerCapture(e.pointerId);
+  const r = joyZone.getBoundingClientRect();
+  joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
+  moveJoy(e.clientX, e.clientY);
+});
+function moveJoy(px, py) {
+  let dx = px - joy.cx, dy = py - joy.cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > 40) { dx = dx / dist * 40; dy = dy / dist * 40; }
+  joy.dx = dx / 40; joy.dy = dy / 40;
+  updateKnob();
+}
+joyZone.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) moveJoy(e.clientX, e.clientY); });
+function endJoy(e) { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; updateKnob(); } }
+joyZone.addEventListener('pointerup', endJoy);
+joyZone.addEventListener('pointercancel', endJoy);
+
+let orbitActive = false, orbitId = null, lastOrbitX = 0;
+canvas.addEventListener('pointerdown', e => {
+  orbitActive = true; orbitId = e.pointerId; lastOrbitX = e.clientX;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!orbitActive || e.pointerId !== orbitId) return;
+  targetCamYaw -= (e.clientX - lastOrbitX) * 0.008;
+  lastOrbitX = e.clientX;
+});
+function endOrbit(e) { if (e.pointerId === orbitId) { orbitActive = false; orbitId = null; } }
+canvas.addEventListener('pointerup', endOrbit);
+canvas.addEventListener('pointercancel', endOrbit);
+
+document.getElementById('btn-cam-left').onclick = () => { targetCamYaw += Math.PI / 4; };
+document.getElementById('btn-cam-right').onclick = () => { targetCamYaw -= Math.PI / 4; };
+
+let sneakHold = false;
+const btnSneak = document.getElementById('btn-sneak');
+btnSneak.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sneakHold = true; btnSneak.classList.add('active'); });
+function endSneak() { sneakHold = false; btnSneak.classList.remove('active'); }
+btnSneak.addEventListener('pointerup', endSneak);
+btnSneak.addEventListener('pointercancel', endSneak);
+btnSneak.addEventListener('pointerleave', endSneak);
+
+document.getElementById('btn-act').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (state === 'play') doAction(); });
+
+function hitsCollider(x, z, r) {
+  for (const c of colliders) {
+    const nx = Math.max(c.x1, Math.min(x, c.x2));
+    const nz = Math.max(c.z1, Math.min(z, c.z2));
+    if ((x - nx) ** 2 + (z - nz) ** 2 < r * r) return true;
+  }
+  return Math.abs(x) > 19 || Math.abs(z) > 19;
+}
+
+function hasLineOfSight(x1, z1, x2, z2) {
+  const steps = 22;
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const px = x1 + (x2 - x1) * t;
+    const pz = z1 + (z2 - z1) * t;
+    for (const c of colliders) {
+      if (c.occludesVision && px >= c.x1 && px <= c.x2 && pz >= c.z1 && pz <= c.z2) return false;
+    }
+  }
+  return true;
+}
+
+function doAction() {
+  for (const t of targets) {
+    if (!t.done && Math.hypot(player.x - t.x, player.z - t.z) < 2.2) {
+      t.done = true;
+      syncGiftVisibility();
+      spawnRipple(t.x, t.z, 2.8, 0xfde047);
+      updateHUD();
+      if (mode === 'santa' && targets.every(v => v.done)) endGame(true);
+      return;
+    }
+  }
+  spawnRipple(player.x, player.z, 1.4, 0x94a3b8);
+}
+
+// =========================================================
+// 16. 메인 애니메이션 루프
+// =========================================================
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const now = performance.now();
+
+  // 눈송이 낙하
+  const posAttr = snowGeo.attributes.position;
+  for (let i = 0; i < snowCount; i++) {
+    let y = posAttr.getY(i) - 2.1 * dt;
+    if (y < 0) y = 18;
+    posAttr.setY(i, y);
+  }
+  posAttr.needsUpdate = true;
+
+  // 굴뚝 연기
+  smokeTimer += dt;
+  if (smokeTimer > 0.55) { smokeTimer = 0; spawnSmoke(); }
+  for (let i = smokes.length - 1; i >= 0; i--) {
+    const s = smokes[i];
+    s.life -= dt;
+    s.mesh.position.y += s.vy * dt;
+    s.mesh.position.x += Math.sin(now * 0.001 + i) * 0.2 * dt;
+    const sc = 1 + (2.2 - s.life) * 0.7;
+    s.mesh.scale.set(sc, sc, sc);
+    s.mesh.material.opacity = Math.max(0, (s.life / 2.2) * 0.5);
+    if (s.life <= 0) { scene.remove(s.mesh); smokes.splice(i, 1); }
+  }
+
+  // 전구 & 벽난로 & Zzz
+  blinkingLights.forEach(b => {
+    b.mesh.material.emissiveIntensity = 0.75 + 0.85 * Math.sin(now * 0.005 + b.phase);
+  });
+  fireLight.intensity = 1.25 + Math.sin(now * 0.012) * 0.25;
+  zzzSprite.position.y = 1.35 + Math.sin(now * 0.003) * 0.14;
+
+  // 시점 회전
+  if (keys['KeyQ']) targetCamYaw += dt * 1.8;
+  if (keys['KeyE']) targetCamYaw -= dt * 1.8;
+  camYaw += (targetCamYaw - camYaw) * Math.min(1, dt * 8);
+
+  if (state === 'play') {
+    let ix = 0, iy = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
+    if (keys['ArrowRight'] || keys['KeyD']) ix += 1;
+    if (keys['ArrowUp'] || keys['KeyW']) iy -= 1;
+    if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
+    if (joy.active) { ix += joy.dx; iy += joy.dy; }
+
+    const mag = Math.hypot(ix, iy);
+    if (mag > 1) { ix /= mag; iy /= mag; }
+
+    player.sneaking = sneakHold || !!keys['ShiftLeft'] || !!keys['ShiftRight'];
+    const speed = player.sneaking ? 2.5 : 5.3;
+
+    if (mag > 0.08) {
+      const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+      const wx = ix * cos + iy * sin;
+      const wz = -ix * sin + iy * cos;
+
+      const nx = player.x + wx * speed * dt;
+      if (!hitsCollider(nx, player.z, player.r)) player.x = nx;
+      const nz = player.z + wz * speed * dt;
+      if (!hitsCollider(player.x, nz, player.r)) player.z = nz;
+
+      player.angle = Math.atan2(wx, wz);
+      player.bob += dt * (player.sneaking ? 7 : 13);
+      player.stepTimer += dt;
+      const interval = player.sneaking ? 0.56 : 0.29;
+      if (player.stepTimer >= interval) {
+        player.stepTimer = 0;
+        const maxR = player.sneaking ? 1.4 : 3.8;
+        spawnRipple(player.x, player.z, maxR, player.sneaking ? 0x38bdf8 : 0xffe599);
+        spawnFootprint(player.x, player.z, player.angle);
+
+        if (Math.hypot(player.x - sleeper.x, player.z - sleeper.z) < maxR + 0.45) {
+          endGame(false, '발소리가 너무 커서 자고 있던 주민이 깼어요!<br>근처에서는 <b>살금살금</b>을 누르고 이동해 보세요.');
+        }
+      }
+    } else {
+      player.stepTimer = 0.16;
+    }
+
+    if (mode === 'grinch' && targets.every(t => t.done)) {
+      if (Math.hypot(player.x - sleighZone.x, player.z - sleighZone.z) < sleighZone.r) endGame(true);
+    }
+
+    // 경비 순찰 & 손전등 시야각 체크
+    const tgt = guard.pts[guard.idx];
+    const dx = tgt.x - guard.x, dz = tgt.z - guard.z;
+    if (Math.hypot(dx, dz) < 0.2) {
+      guard.idx = (guard.idx + 1) % guard.pts.length;
+    } else {
+      guard.x += (dx / Math.hypot(dx, dz)) * guard.speed * dt;
+      guard.z += (dz / Math.hypot(dx, dz)) * guard.speed * dt;
+      let diff = Math.atan2(dx, dz) - guard.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      guard.angle += diff * Math.min(1, dt * 6);
+    }
+
+    const pdx = player.x - guard.x, pdz = player.z - guard.z;
+    if (Math.hypot(pdx, pdz) < guard.range) {
+      let diff = Math.abs(Math.atan2(pdx, pdz) - guard.angle);
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      if (Math.abs(diff) < guard.fov / 2 && hasLineOfSight(guard.x, guard.z, player.x, player.z)) {
+        endGame(false, '경비원의 <b>손전등 빛</b>에 발각되었어요!<br>오두막 벽이나 돌담 뒤로 돌아가 보세요.');
+      }
+    }
+    updateHUD();
+  }
+
+  playerGroup.position.set(player.x, Math.abs(Math.sin(player.bob)) * 0.12, player.z);
+  playerGroup.rotation.y = player.angle;
+  guardGroup.position.set(guard.x, 0, guard.z);
+  guardGroup.rotation.y = guard.angle;
+
+  // 집 안 진입 시 지붕 부드럽게 투명화
+  const targetOp = isPlayerInside() ? 0.06 : 1.0;
+  roofMats.forEach(m => {
+    m.opacity += (targetOp - m.opacity) * Math.min(1, dt * 7);
+    roofGroup.visible = m.opacity > 0.09;
+  });
+
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i];
+    rp.r += 4.2 * dt;
+    rp.alpha -= dt * 1.15;
+    rp.mesh.scale.set(rp.r, rp.r, 1);
+    rp.mesh.material.opacity = Math.max(0, rp.alpha);
+    if (rp.r >= rp.maxR || rp.alpha <= 0) { scene.remove(rp.mesh); ripples.splice(i, 1); }
+  }
+  for (let i = footprints.length - 1; i >= 0; i--) {
+    footprints[i].life -= dt;
+    footprints[i].mesh.material.opacity = Math.max(0, footprints[i].life * 0.09);
+    if (footprints[i].life <= 0) { scene.remove(footprints[i].mesh); footprints.splice(i, 1); }
+  }
+
+  const cx = player.x + Math.sin(camYaw) * camDist;
+  const cz = player.z + Math.cos(camYaw) * camDist;
+  camera.position.lerp(new THREE.Vector3(cx, camHeight, cz), Math.min(1, dt * 8));
+  camera.lookAt(player.x, 0.8, player.z);
+
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>

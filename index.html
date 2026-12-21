@@ -5876,9 +5876,13 @@ try {
       }
       return user;
     } catch (err) {
-      const msg = (err && err.code === 'auth/popup-closed-by-user')
+      const code = err && err.code ? String(err.code) : '';
+      console.warn('[auth] Google sign-in failed:', code || err);
+      const msg = (code === 'auth/popup-closed-by-user')
         ? T('로그인 창이 닫혔어요. 다시 눌러 로그인해 주세요.', 'Sign-in popup closed. Tap again to sign in.')
-        : T('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'Sign-in failed. Please try again in a moment.');
+        : (code === 'auth/unauthorized-domain')
+          ? T('이 사이트 도메인(' + location.hostname + ')이 Firebase 승인 도메인에 없어 로그인할 수 없어요. Firebase Console → Authentication → Settings → Authorized domains에 추가해 주세요.', 'This site domain (' + location.hostname + ') is not in the Firebase authorized domains. Add it in Firebase Console → Authentication → Settings → Authorized domains.')
+          : T('로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'Sign-in failed. Please try again in a moment.');
       if (onErrorCb) onErrorCb(msg);
       return null;
     }

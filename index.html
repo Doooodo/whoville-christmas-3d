@@ -1365,9 +1365,15 @@ try {
   // =========================================================
   // 1. 렌더러, 씬, 카메라 (맑은 겨울밤 남보라 + 따뜻한 대비)
   // =========================================================
+  // 조명 최적화 모드 (해상도·안티앨리어싱·그림자는 그대로, 보조 PointLight만 정리)
+  const LOW_HEAT_MODE = true;
   const isMobileDevice = window.innerWidth < 768 || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
   const canvas = document.getElementById('game-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !isMobileDevice || (window.devicePixelRatio || 1) <= 1.5, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({
+    canvas: canvas,
+    antialias: !isMobileDevice || (window.devicePixelRatio || 1) <= 1.5,
+    powerPreference: 'high-performance'
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1438,14 +1444,19 @@ try {
   // =========================================================
   // 2. 조명 (뽀얀 눈밭 + 차가운 달빛 + 따뜻한 크리스마스 불빛)
   // =========================================================
-  const hemiLight = new THREE.HemisphereLight(0xa3bcf0, 0x334166, 0.68);
+  const hemiLight = new THREE.HemisphereLight(
+    LOW_HEAT_MODE ? 0xbad0ff : 0xa3bcf0,
+    LOW_HEAT_MODE ? 0x4b5e8a : 0x334166,
+    LOW_HEAT_MODE ? 0.96 : 0.68
+  );
   scene.add(hemiLight);
 
-  const moonLight = new THREE.DirectionalLight(0xd6e6ff, 0.92);
+  const moonLight = new THREE.DirectionalLight(0xdce8ff, LOW_HEAT_MODE ? 0.96 : 0.92);
   moonLight.position.set(-18, 30, 16);
   moonLight.castShadow = true;
-  moonLight.shadow.mapSize.width = 2048;
-  moonLight.shadow.mapSize.height = 2048;
+  const shadowRes = 2048;
+  moonLight.shadow.mapSize.width = shadowRes;
+  moonLight.shadow.mapSize.height = shadowRes;
   moonLight.shadow.camera.near = 2;
   moonLight.shadow.camera.far = 90;
   const sd = 34;
@@ -2095,12 +2106,13 @@ try {
 
     // Z-파이팅 방지를 위해 y=0.085로 충분히 띄움
     const pool = new THREE.Mesh(
-      new THREE.CircleGeometry(2.6, 28),
-      new THREE.MeshBasicMaterial({ color: 0xffa73b, transparent: true, opacity: 0.16, depthWrite: false })
+      new THREE.CircleGeometry(2.8, 22),
+      new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: LOW_HEAT_MODE ? 0.22 : 0.16, depthWrite: false })
     );
     pool.rotation.x = -Math.PI / 2;
     pool.position.y = 0.085;
-    g.add(pl, pool);
+    if (LOW_HEAT_MODE) g.add(pool);
+    else g.add(pl, pool);
     addCircleCollider(x, z, 0.22);
 
     // 모델 로드 전에도 불빛과 빛 풀은 그대로 유지됨
@@ -2328,14 +2340,15 @@ try {
   starAura.scale.set(7.6, 7.6, 1);
   scene.add(starAura);
 
-  // 트리 주변 광장을 따뜻하게 감싸는 3단 크리스마스 조명 + 바닥 황금빛 풀
-  const treeGlowLow = new THREE.PointLight(0xffbe55, 3.4, 24.0, 1.65);
-  treeGlowLow.position.set(0, 3.6, 0);
+  // 트리 주변 광장을 따뜻하게 감싸는 크리스마스 조명 + 바닥 황금빛 풀 (저발열 모드: 대표 1등으로 통합)
+  const treeGlowLow = new THREE.PointLight(0xffbe55, LOW_HEAT_MODE ? 4.4 : 3.4, LOW_HEAT_MODE ? 28.0 : 24.0, 1.6);
+  treeGlowLow.position.set(0, LOW_HEAT_MODE ? 5.2 : 3.6, 0);
   const treeGlowMid = new THREE.PointLight(0xffcf6e, 2.6, 20.0, 1.65);
   treeGlowMid.position.set(0, 8.2, 0);
   const treeGlowTop = new THREE.PointLight(0xffe699, 2.2, 16.0, 1.65);
   treeGlowTop.position.set(0, starY, 0);
-  scene.add(treeGlowLow, treeGlowMid, treeGlowTop);
+  if (LOW_HEAT_MODE) scene.add(treeGlowLow);
+  else scene.add(treeGlowLow, treeGlowMid, treeGlowTop);
 
   const treeFloorGlow = new THREE.Mesh(
     new THREE.CircleGeometry(11.5, 48),
@@ -2428,7 +2441,8 @@ try {
       );
       headGlow.position.set(0.58, 0.34, 0);
       headGlow.scale.set(0.75, 0.75, 1);
-      carHolder.add(headLight, headGlow);
+      if (LOW_HEAT_MODE) carHolder.add(headGlow);
+      else carHolder.add(headLight, headGlow);
     }
 
     if (spec.hasGifts) {
@@ -2676,7 +2690,7 @@ try {
     if (opts.withLight) {
       const pl = new THREE.PointLight(0xffb44c, 1.4, 7.2, 2.0);
       pl.position.set(-0.3 * S, 1.45 * S, 1.05 * S);
-      g.add(pl);
+      if (!LOW_HEAT_MODE) g.add(pl);
     }
 
     registerChimney(x, z, rotY, 1.15 * S, 2.85 * S, 0);
@@ -2731,7 +2745,7 @@ try {
     if (opts.withLight) {
       const pl = new THREE.PointLight(0xffb44c, 1.45, 7.5, 2.0);
       pl.position.set(0, 1.45 * S, 1.1 * S);
-      g.add(pl);
+      if (!LOW_HEAT_MODE) g.add(pl);
     }
 
     registerChimney(x, z, rotY, -1.15 * S, 2.85 * S, 0);
@@ -2794,7 +2808,7 @@ try {
     if (opts.withLight) {
       const pl = new THREE.PointLight(0xffb44c, 1.35, 7.2, 2.0);
       pl.position.set(0.45 * S, 1.35 * S, (bz + 1.05) * S);
-      g.add(pl);
+      if (!LOW_HEAT_MODE) g.add(pl);
     }
 
     registerChimney(x, z, rotY, 1.15 * S, 2.85 * S, bz * S);
@@ -2852,7 +2866,7 @@ try {
     if (opts.withLight) {
       const warmGlow = new THREE.PointLight(0xffb042, 1.45, 7.2, 2.0);
       warmGlow.position.set(0.5 * S, 1.0 * S, 1.18 * S);
-      cabin.add(warmGlow);
+      if (!LOW_HEAT_MODE) cabin.add(warmGlow);
     }
 
     registerChimney(x, z, rotY, 0.68 * S, 2.38 * S, 0);
@@ -2893,7 +2907,7 @@ try {
     if (opts.withLight) {
       const pl = new THREE.PointLight(0xffb042, 1.35, 6.8, 2.0);
       pl.position.set(0, 0.95 * S, 1.15 * S);
-      hut.add(pl);
+      if (!LOW_HEAT_MODE) hut.add(pl);
     }
 
     addCircleCollider(x, z, 0.74 * S);
@@ -3224,7 +3238,8 @@ try {
 
   const marqueeGlowLight = new THREE.PointLight(0xffcf70, 1.35, 9.5, 2.0);
   marqueeGlowLight.position.set(0, 0.1, 1.4);
-  marqueeGroup.add(marqueeFrame, marqueeTrim, neonFront, neonBack, marqueeSnow, marqueeGlowLight);
+  if (LOW_HEAT_MODE) marqueeGroup.add(marqueeFrame, marqueeTrim, neonFront, neonBack, marqueeSnow);
+  else marqueeGroup.add(marqueeFrame, marqueeTrim, neonFront, neonBack, marqueeSnow, marqueeGlowLight);
   gameZone.add(marqueeGroup);
 
   const portalDefs = [
@@ -3334,7 +3349,8 @@ try {
       ringMesh.position.set(pd.px, 0.09, 1.12);
       const pLight = new THREE.PointLight(pd.color, 1.45, 5.8, 2.0);
       pLight.position.set(pd.px, 1.4, 1.1);
-      gameZone.add(ringMesh, pLight);
+      if (LOW_HEAT_MODE) gameZone.add(ringMesh);
+      else gameZone.add(ringMesh, pLight);
       activePortalVisuals.push({ glow, swirl: swirlMesh, ring: ringMesh, light: pLight, phase: pIdx * 1.9 });
     }
 
@@ -3409,7 +3425,8 @@ try {
   const kioskLight = new THREE.PointLight(0x38bdf8, 1.25, 6.2, 2.0);
   kioskLight.position.set(0, 1.9, 1.15);
 
-  kioskGroup.add(kioskFoot, kioskBaseGlow, kioskCabinet, kioskTopSnow, hofScreenMesh, kioskLight);
+  if (LOW_HEAT_MODE) kioskGroup.add(kioskFoot, kioskBaseGlow, kioskCabinet, kioskTopSnow, hofScreenMesh);
+  else kioskGroup.add(kioskFoot, kioskBaseGlow, kioskCabinet, kioskTopSnow, hofScreenMesh, kioskLight);
   gameZone.add(kioskGroup);
 
   const kCosR = Math.cos(GAME_ZONE_ROT);
@@ -3814,7 +3831,8 @@ try {
   boardLantern.position.set(0.86, 2.02, 0.3);
   const boardLight = new THREE.PointLight(0xffb84d, 1.35, 5.8, 2.0);
   boardLight.position.set(0, 1.75, 0.72);
-  wishBoardGroup.add(boardLantern, boardLight);
+  if (LOW_HEAT_MODE) wishBoardGroup.add(boardLantern);
+  else wishBoardGroup.add(boardLantern, boardLight);
 
   // 게시판 앞뒤에 꽂힌 아기자기한 파스텔 소원 쪽지들 (동적 리프레시용 컨테이너)
   const boardNotesGroup = new THREE.Group();
@@ -3990,7 +4008,7 @@ try {
 
     const wl = new THREE.PointLight(0xffa73b, 1.15, 6.0, 2.0);
     wl.position.set(1.9, 3.55, 0);
-    g.add(wl);
+    if (!LOW_HEAT_MODE) g.add(wl);
 
     addCircleCollider(wx, wz, 2.4);
     addCamCyl(wx, wz, 2.15, 0, 7.45, g);
@@ -4912,7 +4930,7 @@ try {
 
     const skyLight = new THREE.PointLight(fw.themeObj.primary, 4.5, 42, 1.5);
     skyLight.position.copy(p);
-    scene.add(skyLight);
+    if (!LOW_HEAT_MODE) scene.add(skyLight);
 
     const textObj = createWishTextSprite(
       (fw.wish && fw.wish.text) || T('메리 크리스마스!', 'Merry Christmas!'),
@@ -8168,12 +8186,17 @@ try {
   // 13. 메인 애니메이션 루프
   // =========================================================
   const clock = new THREE.Clock();
+  let lastRenderAt = 0;
+  const minFrameMs = 0;
 
   function animate() {
     try {
       requestAnimationFrame(animate);
-      const dt = Math.min(0.05, clock.getDelta());
+      if (document.hidden) return;
       const now = performance.now();
+      if (minFrameMs > 0 && now - lastRenderAt < minFrameMs) return;
+      lastRenderAt = now;
+      const dt = Math.min(0.05, clock.getDelta());
 
       // 눈송이
       const posAttr = snowGeo.attributes.position;

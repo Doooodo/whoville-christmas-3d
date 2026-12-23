@@ -944,9 +944,15 @@
   // =========================================================
   // 2. Three.js 겨울밤 씬 · 별하늘 · 달 · 오로라 · 조명
   // =========================================================
+  // 조명 최적화 모드 (해상도·안티앨리어싱·그림자는 그대로, 보조 PointLight만 정리)
+  const LOW_HEAT_MODE = true;
   const isMobileDevice = window.innerWidth < 768 || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
   const canvas = document.getElementById('game-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !isMobileDevice || (window.devicePixelRatio || 1) <= 1.5, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({
+    canvas: canvas,
+    antialias: !isMobileDevice || (window.devicePixelRatio || 1) <= 1.5,
+    powerPreference: 'high-performance'
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
@@ -974,10 +980,14 @@
   const camera = new THREE.PerspectiveCamera(getStealthFov(), window.innerWidth / window.innerHeight, 0.2, 260);
   camera.position.set(0, 26, 48);
 
-  const hemiLight = new THREE.HemisphereLight(0x6e90d4, 0x11192e, 0.78);
+  const hemiLight = new THREE.HemisphereLight(
+    LOW_HEAT_MODE ? 0x8fb0ee : 0x6e90d4,
+    LOW_HEAT_MODE ? 0x26385e : 0x11192e,
+    LOW_HEAT_MODE ? 1.08 : 0.78
+  );
   scene.add(hemiLight);
 
-  const moonLight = new THREE.DirectionalLight(0xb5d0ff, 0.82);
+  const moonLight = new THREE.DirectionalLight(0xc2d8ff, LOW_HEAT_MODE ? 0.92 : 0.82);
   moonLight.position.set(-34, 52, 32);
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.set(isMobileDevice ? 1024 : 2048, isMobileDevice ? 1024 : 2048);
@@ -1536,7 +1546,7 @@
 
     const porchLight = new THREE.PointLight(0xfbbf24, 2.1, 14.5, 1.7);
     porchLight.position.set(0, 3.0, D / 2 + 2.0);
-    group.add(porchLight);
+    if (!LOW_HEAT_MODE) group.add(porchLight);
 
     // 문 앞 바닥에 맥박치며 안쪽을 가리키는 황금 입구 화살표 (항공뷰에서 한눈에 직관적!)
     const chevShape = new THREE.Shape();
@@ -1573,7 +1583,8 @@
     fpFlame.position.set(0, 0.45, 0.48);
     const fpLight = new THREE.PointLight(0xffa94d, 1.85, 13.5, 1.6);
     fpLight.position.set(0, 1.6, 1.2);
-    fpGroup.add(fpBody, fpMantel, fpHole, fpFlame, fpLight);
+    if (LOW_HEAT_MODE) fpGroup.add(fpBody, fpMantel, fpHole, fpFlame);
+    else fpGroup.add(fpBody, fpMantel, fpHole, fpFlame, fpLight);
     group.add(fpGroup);
     flickeringFires.push({ flame: fpFlame, light: fpLight, phase: cfg.id * 2.1 });
 
@@ -1674,7 +1685,7 @@
     c.position.y = 3.0; return c;
   });
   addCircleCollider(0, 3.0, 1.35);
-  const centerTreeLight = new THREE.PointLight(0xfde047, 2.2, 22, 1.6);
+  const centerTreeLight = new THREE.PointLight(0xfde047, LOW_HEAT_MODE ? 3.2 : 2.2, LOW_HEAT_MODE ? 26 : 22, 1.55);
   centerTreeLight.position.set(0, 4.8, 3.0);
   scene.add(centerTreeLight);
 
@@ -1690,7 +1701,7 @@
     });
     const pt = new THREE.PointLight(0xffcb77, 1.15, 14.5, 1.8);
     pt.position.set(l[0], 2.55, l[1]);
-    scene.add(pt);
+    if (!LOW_HEAT_MODE) scene.add(pt);
     addCircleCollider(l[0], l[1], 0.28);
   });
 
@@ -4099,13 +4110,17 @@
   // 14. 메인 애니메이션 루프
   // =========================================================
   const clock = new THREE.Clock();
+  let lastRenderAt = 0;
+  const minFrameMs = 0;
 
   function animate() {
     requestAnimationFrame(animate);
-    if (webglLost) return;
+    if (webglLost || document.hidden) return;
+    const now = performance.now();
+    if (minFrameMs > 0 && now - lastRenderAt < minFrameMs) return;
+    lastRenderAt = now;
 
     const dt = Math.min(0.05, clock.getDelta());
-    const now = performance.now();
 
     auroraBands.forEach((ab) => {
       ab.mesh.position.x = Math.sin(now * 0.00022 + ab.phase) * 11;

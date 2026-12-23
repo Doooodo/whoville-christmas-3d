@@ -646,7 +646,10 @@
   scene.background = skyColorCur;
   scene.fog = new THREE.FogExp2(SKY_ZONES[0].fog, 0.0115);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: !isSoftwareGl,
+    powerPreference: 'high-performance'
+  });
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = !isSoftwareGl;
@@ -1850,9 +1853,15 @@
   const clock = new THREE.Clock();
   let curLookY = 1.4;
   let elapsed = 0;
+  let lastRenderAt = 0;
+  const minFrameMs = 0;
 
   function animate() {
     requestAnimationFrame(animate);
+    if (document.hidden) return;
+    const nowMs = performance.now();
+    if (minFrameMs > 0 && nowMs - lastRenderAt < minFrameMs) return;
+    lastRenderAt = nowMs;
     const dt = Math.min(0.05, clock.getDelta());
     elapsed += dt;
 

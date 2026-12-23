@@ -1219,6 +1219,7 @@
         const q = query(
           collection(db, 'maps', mapId, 'presence'),
           where('mapId', '==', mapId),
+          orderBy('updatedAt', 'desc'),
           limit(30)
         );
         unsub = onSnapshot(
@@ -6778,6 +6779,7 @@ try {
   let myChatSeq = 0;
   let localChatBubbleTimer = 0;
   let presenceLiveSynced = false;
+  let presenceSyncError = false;
   let presenceInitialLoaded = false;
   let lastPresencePushAt = 0;
   let lastSentX = player.x;
@@ -7073,7 +7075,9 @@ try {
     if (stEl) {
       stEl.textContent = presenceLiveSynced
         ? T('Firebase 실시간 광장 연결됨', 'Firebase Live Plaza Connected')
-        : T('실시간 광장 연결 중...', 'Connecting to Live Plaza...');
+        : (presenceSyncError
+          ? T('실시간 광장 연결 오류 (잠시 후 재시도)', 'Live Plaza connection error')
+          : T('실시간 광장 연결 중...', 'Connecting to Live Plaza...'));
     }
 
     // 나 자신 카드 (최상단)
@@ -7205,7 +7209,9 @@ try {
       emote: curEmote,
       chatText: myChatText,
       chatSeq: myChatSeq
-    }).catch(() => {}).finally(() => {
+    }).catch((err) => {
+      console.warn('[presence] upsert failed:', err);
+    }).finally(() => {
       presencePushInFlight = false;
       if (presenceNeedsResend) {
         presenceNeedsResend = false;
@@ -7224,7 +7230,10 @@ try {
   }
 
   function handlePresenceSnapshot(rows, synced) {
-    if (synced) presenceLiveSynced = true;
+    if (synced) {
+      presenceLiveSynced = true;
+      presenceSyncError = false;
+    }
     const nowMs = Date.now();
     const seenIds = new Set();
 
@@ -7449,7 +7458,11 @@ try {
     if (!fb || !fb.subscribePresence) return;
     presenceSubscribed = true;
 
-    fb.subscribePresence(CURRENT_MAP_ID, handlePresenceSnapshot, () => {});
+    fb.subscribePresence(CURRENT_MAP_ID, handlePresenceSnapshot, (err) => {
+      presenceSyncError = true;
+      console.warn('[presence] subscribe failed:', err);
+      if (friendsModal && !friendsModal.classList.contains('hidden')) renderFriendsModalList();
+    });
     const startAfterReady = () => {
       const initUser = fb.getCurrentUser ? fb.getCurrentUser() : null;
       const initUidKey = (initUser && initUser.emailVerified && initUser.uid) ? initUser.uid : 'guest';

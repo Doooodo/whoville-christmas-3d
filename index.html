@@ -1179,17 +1179,30 @@
         if (!active || !db) return;
         const q = query(
           collection(db, 'maps', mapId, 'scores'),
-          orderBy('score', 'desc'),
-          limit(15)
+          where('mapId', '==', mapId),
+          limit(60)
         );
         unsub = onSnapshot(q, (snap) => {
           const rows = [];
-          snap.forEach((d) => rows.push({ id: d.id, ...(d.data() || {}) }));
-          try { onData(rows, true); } catch (_) {}
-        }, () => {
+          snap.forEach((d) => {
+            const data = d.data() || {};
+            const createdAtMs = data.createdAt && typeof data.createdAt.toMillis === 'function'
+              ? data.createdAt.toMillis()
+              : 0;
+            rows.push({ id: d.id, ...data, createdAtMs });
+          });
+          rows.sort((a, b) =>
+            (Number(b.score || 0) - Number(a.score || 0)) ||
+            (Number(b.giftsCount || 0) - Number(a.giftsCount || 0)) ||
+            (a.createdAtMs - b.createdAtMs)
+          );
+          try { onData(rows.slice(0, 15), true); } catch (_) {}
+        }, (err) => {
+          console.warn('[plaza] game scores snapshot error (' + mapId + '):', err);
           try { onData([], false); } catch (_) {}
         });
-      }).catch(() => {
+      }).catch((err) => {
+        console.warn('[plaza] game scores ready error (' + mapId + '):', err);
         try { onData([], false); } catch (_) {}
       });
       return () => {

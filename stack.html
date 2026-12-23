@@ -299,7 +299,7 @@
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
   import {
     getFirestore, collection, doc, setDoc, deleteDoc,
-    query, orderBy, limit, onSnapshot, serverTimestamp
+    query, where, limit, onSnapshot, serverTimestamp
   } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
   import {
     getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
@@ -388,11 +388,23 @@
 
       const q = query(
         collection(db, 'maps', MAP_ID, 'scores'),
-        orderBy('score', 'desc'),
-        limit(30)
+        where('mapId', '==', MAP_ID),
+        limit(60)
       );
       onSnapshot(q, (snap) => {
-        latestScores = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const list = snap.docs.map((d) => {
+          const data = d.data() || {};
+          const createdAtMs = data.createdAt && typeof data.createdAt.toMillis === 'function'
+            ? data.createdAt.toMillis()
+            : 0;
+          return { id: d.id, ...data, createdAtMs };
+        });
+        list.sort((a, b) =>
+          (Number(b.score || 0) - Number(a.score || 0)) ||
+          (Number(b.giftsCount || 0) - Number(a.giftsCount || 0)) ||
+          (a.createdAtMs - b.createdAtMs)
+        );
+        latestScores = list.slice(0, 30);
         notifyScores();
       }, (err) => {
         console.warn('[stack] leaderboard snapshot err:', err);
@@ -438,6 +450,9 @@
       await signOut(auth);
     },
     async submitScore({ playerName, avatar, score, floors, maxStreak, survivedSec }) {
+      if (!db && initPromise) {
+        try { await initPromise; } catch (_) {}
+      }
       const cleanName = String(playerName || '').trim().slice(0, 12) || 'Player';
       const cleanAvatar = ['elf', 'santa', 'grinch'].includes(avatar) ? avatar : 'elf';
       const payload = {
